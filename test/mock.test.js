@@ -648,7 +648,7 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
   await assert.rejects(() => K2.sb('/rest/v1/summaries'), /not a service-role key/);
   console.log('ok wrong (anon) key as SUPABASE_SERVICE_KEY is refused, no admin bypass');
 
-  // ── iOS shell: one bundle id, Sign in with Apple, no Team ID invented ──
+  // ── iOS shell: one bundle id, Sign in with Apple, GD7 Ltd team ──
   {
     const fs = require('fs');
     const path = require('path');
@@ -664,8 +664,9 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     assert.ok(shared.includes('kernlbooks.com'));
     assert.ok(debugCfg.includes('KERNL_WEB_HOST = $(KERNL_STAGING_HOST)'));
     assert.ok(releaseCfg.includes('KERNL_WEB_HOST = $(KERNL_PRODUCTION_HOST)'));
-    assert.ok(/^DEVELOPMENT_TEAM =$/m.test(signing), 'Team ID stays blank until enrolment is approved');
-    assert.ok(!/DEVELOPMENT_TEAM = [A-Z0-9]/i.test(signing));
+    assert.ok(/^DEVELOPMENT_TEAM = S93YK9J5B4$/m.test(signing), 'Team ID is the GD7 Ltd developer team');
+    assert.ok(signing.includes('CODE_SIGN_STYLE = Automatic'));
+    assert.ok(signing.includes('CODE_SIGN_IDENTITY = Apple Development'));
     assert.ok(read('ios/Kernl/KernlProducts.storekit').includes('com.kernl.pro.annual'));
     assert.ok(login.includes('Continue with Apple'));
     assert.ok(login.includes("provider: 'apple'"));
