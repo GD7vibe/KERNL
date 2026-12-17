@@ -1,0 +1,7 @@
+// GD7 Ltd. Apple Developer → Membership details → Team ID.
+// Do not commit a certificate, a provisioning profile, or an App Store Connect .p8 key.
+// Xcode creates the development certificate when you build. Signing stays automatic.
+
+DEVELOPMENT_TEAM = S93YK9J5B4
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
