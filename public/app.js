@@ -603,6 +603,7 @@ function openReader() {
   r.classList.remove('closing');
   r.classList.add('opening');
   r.scrollTop = 0;
+  clearReadingAnchor();
   $('r-cover').style.transform = '';
   $('r-art').style.opacity = '';
   document.body.style.overflow = 'hidden';
@@ -613,6 +614,7 @@ function openReader() {
 
 function hideReader() {
   if (!_readerOpen) return;
+  clearReadingAnchor();
   _readerOpen = false;
   stopAudio();
   setAudioState('idle');
@@ -661,7 +663,88 @@ function onReaderScroll() {
   const p = Math.max(0, Math.min(1, r.scrollTop / (h * 0.75)));
   $('r-cover').style.transform = 'translateY(' + (-p * 24) + 'px) scale(' + (1 - 0.18 * p) + ')';
   $('r-art').style.opacity = String(1 - 0.6 * p);
+  noteReadingAnchor();
 }
+
+// The phone scrolls #reader. The wide layout scrolls .r-sheet instead, which drops scrollTop to 0.
+// Remember the paragraph in view, and the scroll ratio, so a fold or unfold can put it back.
+let _anchorEl = null, _anchorOff = 0, _anchorRatio = 0, _freezeAnchor = false;
+let _lastLayoutW = window.innerWidth, _scrollerWas = null;
+function readingScroller() {
+  const reader = $('reader');
+  if (!reader) return null;
+  const sheet = reader.querySelector('.r-sheet');
+  const oy = getComputedStyle(reader).overflowY;
+  if (oy === 'hidden' || oy === 'clip') return sheet || reader;
+  return reader;
+}
+function readerVisible() {
+  const r = $('reader');
+  return !!(r && !r.hidden);
+}
+function clearReadingAnchor() {
+  _anchorEl = null;
+  _anchorOff = 0;
+  _anchorRatio = 0;
+}
+function noteReadingAnchor() {
+  if (_freezeAnchor || !readerVisible()) return;
+  const scroller = readingScroller();
+  const prose = $('summary-body');
+  if (!scroller || !prose) return;
+  const span = scroller.scrollHeight - scroller.clientHeight;
+  _anchorRatio = span > 0 ? scroller.scrollTop / span : 0;
+  const edge = scroller.getBoundingClientRect().top + 16;
+  const nodes = prose.querySelectorAll('h2, h3, p');
+  for (let i = 0; i < nodes.length; i++) {
+    const rect = nodes[i].getBoundingClientRect();
+    if (rect.bottom > edge + 2) {
+      _anchorEl = nodes[i];
+      _anchorOff = rect.top - edge;
+      return;
+    }
+  }
+}
+function restoreReadingAnchor() {
+  if (!readerVisible()) return;
+  const scroller = readingScroller();
+  if (!scroller) return;
+  if (_anchorEl && _anchorEl.isConnected) {
+    const edge = scroller.getBoundingClientRect().top + 16;
+    const delta = _anchorEl.getBoundingClientRect().top - edge - _anchorOff;
+    if (Math.abs(delta) > 1) scroller.scrollTop += delta;
+    return;
+  }
+  const span = scroller.scrollHeight - scroller.clientHeight;
+  if (span > 0) scroller.scrollTop = _anchorRatio * span;
+}
+function onLayoutResize() {
+  const scroller = readingScroller();
+  const w = window.innerWidth;
+  const jumped = Math.abs(w - _lastLayoutW) > 40 || (scroller && _scrollerWas && scroller !== _scrollerWas);
+  _lastLayoutW = w;
+  _scrollerWas = scroller;
+  if (!jumped || !readerVisible() || (!_anchorEl && !_anchorRatio)) return;
+  const el = _anchorEl, off = _anchorOff, ratio = _anchorRatio;
+  _freezeAnchor = true;
+  const put = function () {
+    _anchorEl = el;
+    _anchorOff = off;
+    _anchorRatio = ratio;
+    restoreReadingAnchor();
+  };
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      put();
+      setTimeout(put, 60);
+      setTimeout(function () { put(); _freezeAnchor = false; noteReadingAnchor(); }, 180);
+    });
+  });
+}
+_scrollerWas = readingScroller();
+window.addEventListener('resize', onLayoutResize);
+window.addEventListener('kernl-layout', onLayoutResize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', onLayoutResize);
 function onGenreScroll() {
   const r = $('genre');
   const h = $('genre-art').offsetHeight || 240;
@@ -1410,10 +1493,12 @@ function wire() {
   $('menu-signout').addEventListener('click', handleSignOut);
   $('reader-close').addEventListener('click', closeReader);
   $('reader').addEventListener('scroll', onReaderScroll, { passive: true });
+  const sheet = $('reader').querySelector('.r-sheet');
+  if (sheet) sheet.addEventListener('scroll', noteReadingAnchor, { passive: true });
   $('genre').addEventListener('scroll', onGenreScroll, { passive: true });
   $('play-btn').addEventListener('click', togglePlay);
   $('mini-play').addEventListener('click', togglePlay);
-  $('mini-up').addEventListener('click', () => $('reader').scrollTo({ top: 0, behavior: 'smooth' }));
+  $('mini-up').addEventListener('click', () => { const s = readingScroller(); if (s) s.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('mini-track').addEventListener('click', e => {
     if (!audioEl || !audioEl.duration) return;
     const r = $('mini-track').getBoundingClientRect();

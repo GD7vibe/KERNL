@@ -13,9 +13,8 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            // The page colour fills the status band. The web view itself stays in the safe area,
-            // so the header cannot slide under the notch even when the site reports no CSS inset.
-            paper.ignoresSafeArea()
+            // This stack stays in the safe area. Only the paper behind it paints under the
+            // status bar, so the web view is not proposed the full screen.
             WebShellView(model: model)
             if model.loading && !model.showSplash {
                 ProgressView(value: min(max(model.progress, 0.05), 1))
@@ -29,15 +28,18 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .overlay(alignment: .bottom) {
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { paper.ignoresSafeArea() }
+        .overlay(alignment: .bottomTrailing) {
             if model.isStaging {
                 Text("Staging")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(Color(red: 0.106, green: 0.082, blue: 0.200))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
                     .background(.white.opacity(0.92), in: Capsule())
-                    .padding(.bottom, 8)
+                    .padding(.trailing, 8)
+                    .padding(.bottom, 6)
                     .allowsHitTesting(false)
             }
         }

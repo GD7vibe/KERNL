@@ -12,7 +12,7 @@ struct WebShellView: UIViewRepresentable {
         Coordinator(model: model)
     }
 
-    func makeUIView(context: Context) -> KernlWebView {
+    func makeUIView(context: Context) -> KernlShellView {
         let configuration = WKWebViewConfiguration()
         configuration.applicationNameForUserAgent = "KERNL-iOS"
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
@@ -27,8 +27,10 @@ struct WebShellView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        // The page pads itself with the safe area, so UIKit must not inset the scroll view as well.
+        // The web view's frame is the safe area, so the scroll view must not add a second inset.
+        // position:fixed bars follow the frame, not contentInset, which is why the frame is what matters.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.contentInset = .zero
         webView.scrollView.automaticallyAdjustsScrollIndicatorInsets = false
         webView.applyPaper()
         webView.observeTraits()
@@ -51,18 +53,180 @@ struct WebShellView: UIViewRepresentable {
         } else {
             model.pageFailed("The app is missing its website address.")
         }
-        return webView
+        let shell = KernlShellView(webView: webView)
+        return shell
     }
 
-    func updateUIView(_ webView: KernlWebView, context: Context) {
-        StoreCoordinator.shared.webView = webView
-        webView.applyPaper()
-        webView.publishSafeArea()
+    func updateUIView(_ shell: KernlShellView, context: Context) {
+        StoreCoordinator.shared.webView = shell.webView
+        shell.applyChrome()
+        shell.webView.applyPaper()
+        shell.setNeedsLayout()
+        shell.webView.publishSafeArea()
     }
 
-    static func dismantleUIView(_ webView: KernlWebView, coordinator: Coordinator) {
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "kernl")
+    static func dismantleUIView(_ shell: KernlShellView, coordinator: Coordinator) {
+        shell.webView.configuration.userContentController.removeScriptMessageHandler(forName: "kernl")
         coordinator.invalidate()
+    }
+}
+
+/// Hosts the web view inside the safe area. A sticky bar is positioned against the web view's
+/// frame, so contentInset cannot move it. The frame itself has to stop at the status bar.
+/// SwiftUI often gives this view the full screen and a zero safeAreaInsets, so the fit also
+/// reads the window and the status-bar frame.
+final class KernlShellView: UIView {
+    let webView: KernlWebView
+    private var topPin: NSLayoutConstraint!
+    private var bottomPin: NSLayoutConstraint!
+    private var leadingPin: NSLayoutConstraint!
+    private var trailingPin: NSLayoutConstraint!
+    private var lastLayoutSize = CGSize.zero
+
+    init(webView: KernlWebView) {
+        self.webView = webView
+        super.init(frame: .zero)
+        clipsToBounds = true
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(webView)
+        topPin = webView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor)
+        bottomPin = webView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor)
+        leadingPin = webView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor)
+        trailingPin = webView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor)
+        NSLayoutConstraint.activate([topPin, bottomPin, leadingPin, trailingPin])
+        applyChrome()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self]) { (view: KernlShellView, _: UITraitCollection) in
+            view.applyChrome()
+            view.webView.applyPaper()
+            view.setNeedsLayout()
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        setNeedsLayout()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        let fitted = targetWebFrame()
+        updatePins(to: fitted)
+        super.layoutSubviews()
+        let scroll = webView.scrollView
+        scroll.contentInsetAdjustmentBehavior = .never
+        if scroll.contentInset != .zero { scroll.contentInset = .zero }
+        if scroll.verticalScrollIndicatorInsets != .zero { scroll.verticalScrollIndicatorInsets = .zero }
+        if scroll.horizontalScrollIndicatorInsets != .zero { scroll.horizontalScrollIndicatorInsets = .zero }
+        webView.publishSafeArea()
+        noteLayoutSize()
+    }
+
+    /// Where the page is allowed to draw: inside the safe-area guide, and also clear of any
+    /// status-bar rect the guide failed to report.
+    func targetWebFrame() -> CGRect {
+        guard bounds.width > 1, bounds.height > 1 else { return bounds }
+        let fitted = bounds.inset(by: obstruction())
+        guard fitted.width > 1, fitted.height > 1 else { return bounds }
+        return fitted
+    }
+
+    private func updatePins(to fitted: CGRect) {
+        let guide = safeAreaLayoutGuide.layoutFrame
+        let basis = (guide.width > 1 && guide.height > 1) ? guide : bounds
+        let top = fitted.minY - basis.minY
+        let left = fitted.minX - basis.minX
+        let bottom = fitted.maxY - basis.maxY
+        let right = fitted.maxX - basis.maxX
+        if abs(topPin.constant - top) > 0.5 { topPin.constant = top }
+        if abs(leadingPin.constant - left) > 0.5 { leadingPin.constant = left }
+        if abs(bottomPin.constant - bottom) > 0.5 { bottomPin.constant = bottom }
+        if abs(trailingPin.constant - right) > 0.5 { trailingPin.constant = right }
+    }
+
+    private func obstruction() -> UIEdgeInsets {
+        var inset = safeAreaInsets
+        let guide = safeAreaLayoutGuide.layoutFrame
+        if bounds.width > 1, bounds.height > 1, guide.width > 1, guide.height > 1 {
+            inset.top = max(inset.top, guide.minY - bounds.minY)
+            inset.left = max(inset.left, guide.minX - bounds.minX)
+            inset.bottom = max(inset.bottom, bounds.maxY - guide.maxY)
+            inset.right = max(inset.right, bounds.maxX - guide.maxX)
+        }
+        for window in nearbyWindows() {
+            let frame = convert(bounds, to: window)
+            guard frame.width > 1, frame.height > 1 else { continue }
+            let safe = window.safeAreaInsets
+            inset.top = max(inset.top, safe.top - frame.minY)
+            inset.left = max(inset.left, safe.left - frame.minX)
+            inset.bottom = max(inset.bottom, frame.maxY - (window.bounds.height - safe.bottom))
+            inset.right = max(inset.right, frame.maxX - (window.bounds.width - safe.right))
+            if let bar = window.windowScene?.statusBarManager?.statusBarFrame {
+                mergeStatusBar(bar, from: window, into: &inset)
+            }
+        }
+        return clamped(inset)
+    }
+
+    /// A status bar along the top, or down the right edge on the Duo outer screen.
+    private func mergeStatusBar(_ bar: CGRect, from window: UIWindow, into inset: inout UIEdgeInsets) {
+        guard bar.width > 1, bar.height > 1, bounds.width > 1, bounds.height > 1 else { return }
+        let hit = bounds.intersection(convert(bar, from: window))
+        guard !hit.isNull, !hit.isInfinite, hit.width > 1, hit.height > 1 else { return }
+        let acrossTheTop = hit.minY <= bounds.minY + 1 && hit.height < bounds.height * 0.45 && hit.width > bounds.width * 0.5
+        if acrossTheTop {
+            inset.top = max(inset.top, hit.maxY - bounds.minY)
+        }
+        let sideStrip = hit.width < bounds.width * 0.45
+        if sideStrip && hit.maxX >= bounds.maxX - 1 {
+            inset.right = max(inset.right, bounds.maxX - hit.minX)
+        }
+        if sideStrip && hit.minX <= bounds.minX + 1 {
+            inset.left = max(inset.left, hit.maxX - bounds.minX)
+        }
+    }
+
+    private func clamped(_ inset: UIEdgeInsets) -> UIEdgeInsets {
+        let maxH = max(0, bounds.height * 0.34)
+        let maxW = max(0, bounds.width * 0.34)
+        return UIEdgeInsets(
+            top: min(max(0, inset.top), maxH),
+            left: min(max(0, inset.left), maxW),
+            bottom: min(max(0, inset.bottom), maxH),
+            right: min(max(0, inset.right), maxW)
+        )
+    }
+
+    private func nearbyWindows() -> [UIWindow] {
+        var list: [UIWindow] = []
+        if let window { list.append(window) }
+        if let key = window?.windowScene?.keyWindow, key !== window {
+            list.append(key)
+        }
+        return list
+    }
+
+    /// The page listens for this when a fold changes which element scrolls.
+    private func noteLayoutSize() {
+        let size = webView.bounds.size
+        let previous = lastLayoutSize
+        guard size.width > 1, size.height > 1 else { return }
+        lastLayoutSize = size
+        guard previous.width > 1 else { return }
+        if abs(size.width - previous.width) < 40, abs(size.height - previous.height) < 40 { return }
+        webView.evaluateJavaScript("window.dispatchEvent(new Event('kernl-layout'))", completionHandler: nil)
+    }
+
+    func applyChrome() {
+        let dark = traitCollection.userInterfaceStyle == .dark
+        backgroundColor = dark
+            ? UIColor(red: 0.082, green: 0.067, blue: 0.165, alpha: 1)
+            : UIColor(red: 0.953, green: 0.925, blue: 0.984, alpha: 1)
     }
 }
 
