@@ -38,8 +38,8 @@ struct RootView: View {
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
                     .background(.white.opacity(0.92), in: Capsule())
-                    .padding(.trailing, 8)
-                    .padding(.bottom, 6)
+                    .padding(.trailing, 10)
+                    .padding(.bottom, 8)
                     .allowsHitTesting(false)
             }
         }

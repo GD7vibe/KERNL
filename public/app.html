@@ -175,9 +175,14 @@ html.dark .hc-bar{background:rgba(0,0,0,.2)}
 .pc-sub.playing{color:var(--accent)}
 .acts{margin-top:20px}
 /* Mini player. A solid strip from the top of the screen, so nothing shows in the status band or through the bar. */
-.mini{position:fixed;top:0;left:0;right:0;z-index:140;box-sizing:border-box;width:auto;height:calc(var(--safe-top,0px) + 52px);display:flex;align-items:center;gap:10px;padding:var(--safe-top,0px) calc(var(--safe-right,0px) + 12px) 0 calc(var(--safe-left,0px) + 60px);border-radius:0;background-color:var(--bg);box-shadow:none;border:0;transform:translateY(-100%);opacity:1;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.mini{position:fixed;top:-4px;left:0;right:0;z-index:140;box-sizing:border-box;width:auto;height:calc(var(--safe-top,0px) + 64px);display:flex;align-items:center;gap:8px;padding:calc(var(--safe-top,0px) + 4px) calc(var(--safe-right,0px) + 8px) 8px calc(var(--safe-left,0px) + 6px);border-radius:0;background-color:var(--bg);border:0;box-shadow:0 10px 0 0 var(--bg);transform:translateY(-100%);opacity:1;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .mini.show{transform:none;pointer-events:auto}
-html.dark .mini{background-color:var(--bg);border:0;box-shadow:none}
+html.dark .mini{background-color:var(--bg);border:0;box-shadow:0 10px 0 0 var(--bg)}
+body:has(#mini.show) .safe-shield-top{height:calc(var(--safe-top,0px) + 64px);z-index:135}
+.mini-back{width:44px;height:44px;flex:none;border-radius:50%;background-color:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center}
+.mini-back .icon{width:22px;height:22px}
+.r-topshade{display:none}
+body:has(#mini.show) .r-topshade{display:block;position:sticky;top:-4px;z-index:6;height:calc(var(--safe-top,0px) + 68px);margin:0 0 calc(-1 * (var(--safe-top,0px) + 68px));background-color:var(--bg);pointer-events:none}
 .mini-play{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .mini-play:disabled{opacity:.4}
 .mini-play .icon{width:16px;height:16px}
@@ -290,6 +295,7 @@ html.dark .mini{background-color:var(--bg);border:0;box-shadow:none}
   <button class="l-back" id="reader-close" type="button" aria-label="Back"><span data-icon="back"></span></button>
   <div class="l-art" id="r-art"><div class="r-cover" id="r-cover"></div></div>
   <div class="r-sheet">
+    <div class="r-topshade" aria-hidden="true"></div>
     <div class="r-in">
       <div class="pcard" id="player">
         <div class="pc-top">
@@ -334,6 +340,7 @@ html.dark .mini{background-color:var(--bg);border:0;box-shadow:none}
 
 <!-- Mini player: appears at the top once the full one has scrolled away -->
 <div class="mini" id="mini" aria-hidden="true">
+  <button class="mini-back" id="mini-back" type="button" aria-label="Back"><span data-icon="back"></span></button>
   <button class="mini-play" id="mini-play" type="button" aria-label="Play or pause"><span id="mini-icon"></span></button>
   <div class="mini-track" id="mini-track"><i id="mini-fill"></i></div>
   <span class="mini-time" id="mini-time"></span>

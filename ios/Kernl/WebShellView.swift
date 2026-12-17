@@ -170,6 +170,9 @@ final class KernlShellView: UIView {
                 mergeStatusBar(bar, from: window, into: &inset)
             }
         }
+        if KernlConfig.isStaging {
+            inset.bottom += 36
+        }
         return clamped(inset)
     }
 
@@ -312,9 +315,13 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
         self.webView = webView
         progress = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] view, _ in
             let value = view.estimatedProgress
+            let busy = view.isLoading && value < 0.98
             Task { @MainActor in
-                self?.model.progress = value
-                self?.model.loading = value < 0.98
+                guard let model = self?.model else { return }
+                model.progress = value
+                // After the first page is up, a history change can leave estimatedProgress
+                // below 1 and paint a bar across the home screen. Only the splash uses it.
+                model.loading = model.showSplash && busy
             }
         }
     }

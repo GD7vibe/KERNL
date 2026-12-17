@@ -74,7 +74,7 @@ function parseWords(w) {
 function stripGenreLine(html) { return String(html || '').replace(/^GENRE:(FICTION|NONFICTION)\s*/i, '').replace(/^<p>GENRE:(FICTION|NONFICTION)<\/p>\s*/i, ''); }
 // "Educationby Tara" was a title and an author run together. Put the space back, and leave "nearby" alone.
 function spaceBeforeBy(s) {
-  return String(s || '').replace(/([A-Z][a-z]+)by\s*(?=[A-Z])/g, '$1 by ');
+  return String(s || '').replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
 }
 
 // Summaries are model-written HTML. Keep only plain formatting so nothing in them can run or load anything.
@@ -551,13 +551,13 @@ async function openSummary(title, author, opts) {
 // ── Reader ────────────────────────────────────────────────────────────────────
 function updateStreamingBody(htmlSoFar) {
   const body = $('summary-body');
-  if (body) body.innerHTML = sanitizeHtml(stripGenreLine(htmlSoFar));
+  if (body) body.innerHTML = spaceBeforeBy(sanitizeHtml(stripGenreLine(htmlSoFar)));
 }
 
 function showSummary(title, author, html, plain, words, opts) {
   opts = opts || {};
   stopAudio();
-  const clean = sanitizeHtml(stripGenreLine(html));
+  const clean = spaceBeforeBy(sanitizeHtml(stripGenreLine(html)));
   currentSummary = { id: opts.id != null ? opts.id : null, title, author, html: clean, plain: plain || '', words: words || [] };
 
   // The shelf it was opened from wins; otherwise (search, library, links) the book's own shelf.
@@ -1519,6 +1519,7 @@ function wire() {
   KUI.popover($('acct-btn'), $('acct-menu'));
   $('menu-signout').addEventListener('click', handleSignOut);
   $('reader-close').addEventListener('click', closeReader);
+  $('mini-back').addEventListener('click', closeReader);
   $('reader').addEventListener('scroll', onReaderScroll, { passive: true });
   const sheet = $('reader').querySelector('.r-sheet');
   if (sheet) sheet.addEventListener('scroll', noteReadingAnchor, { passive: true });
