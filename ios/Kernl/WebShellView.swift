@@ -27,7 +27,9 @@ struct WebShellView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
+        // The page pads itself with the safe area, so UIKit must not inset the scroll view as well.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.automaticallyAdjustsScrollIndicatorInsets = false
         webView.applyPaper()
         let refresh = UIRefreshControl()
         refresh.addTarget(context.coordinator, action: #selector(Coordinator.refresh(_:)), for: .valueChanged)
@@ -54,6 +56,7 @@ struct WebShellView: UIViewRepresentable {
     func updateUIView(_ webView: KernlWebView, context: Context) {
         StoreCoordinator.shared.webView = webView
         webView.applyPaper()
+        webView.publishSafeArea()
     }
 
     static func dismantleUIView(_ webView: KernlWebView, coordinator: Coordinator) {
@@ -63,9 +66,56 @@ struct WebShellView: UIViewRepresentable {
 }
 
 final class KernlWebView: WKWebView {
+    private var publishedSafeArea = UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1)
+
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         applyPaper()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        publishSafeArea()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        publishSafeArea()
+    }
+
+    /// Writes every edge into CSS. WebKit's env(safe-area-inset-*) is sometimes 0 in a
+    /// full-bleed web view; the page uses whichever value is larger, so they are not added together.
+    func publishSafeArea(force: Bool = false) {
+        let insets = resolvedSafeArea()
+        guard force || insets != publishedSafeArea else { return }
+        publishedSafeArea = insets
+        let js = """
+        (function(){
+          var root = document.documentElement;
+          if (!root || !root.style) return;
+          root.style.setProperty('--kernl-sat','\(Self.cssPx(insets.top))');
+          root.style.setProperty('--kernl-sar','\(Self.cssPx(insets.right))');
+          root.style.setProperty('--kernl-sab','\(Self.cssPx(insets.bottom))');
+          root.style.setProperty('--kernl-sal','\(Self.cssPx(insets.left))');
+        })();
+        """
+        evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    private func resolvedSafeArea() -> UIEdgeInsets {
+        let own = safeAreaInsets
+        guard let window else { return own }
+        let frame = convert(bounds, to: window)
+        let windowSafe = window.safeAreaInsets
+        let top = max(own.top, windowSafe.top - frame.minY)
+        let left = max(own.left, windowSafe.left - frame.minX)
+        let bottom = max(own.bottom, frame.maxY - (window.bounds.height - windowSafe.bottom))
+        let right = max(own.right, frame.maxX - (window.bounds.width - windowSafe.right))
+        return UIEdgeInsets(top: max(0, top), left: max(0, left), bottom: max(0, bottom), right: max(0, right))
+    }
+
+    private static func cssPx(_ value: CGFloat) -> String {
+        String(format: "%.2fpx", locale: Locale(identifier: "en_US_POSIX"), value)
     }
 
     func applyPaper() {
@@ -124,6 +174,10 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     @MainActor
     private func handle(name: String, payload: [String: Any], window: UIWindow?) async -> [String: Any] {
         switch name {
+        case "chrome":
+            let dark = payload["dark"] as? Bool ?? false
+            if model.pageIsDark != dark { model.pageIsDark = dark }
+            return ["ok": true]
         case "purchase":
             let productId = payload["productId"] as? String ?? ""
             return await StoreCoordinator.shared.purchase(productId: productId)
@@ -202,6 +256,7 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        (webView as? KernlWebView)?.publishSafeArea(force: true)
         webView.scrollView.refreshControl?.endRefreshing()
         Task { @MainActor in
             model.pageLoaded()

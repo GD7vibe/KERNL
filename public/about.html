@@ -16,7 +16,7 @@
 <script src="/kernl-ui.js"></script>
 <link rel="stylesheet" href="/kernl.css">
 <style>
-.top{display:flex;align-items:center;gap:6px;height:60px;padding:0 16px;max-width:720px;margin:0 auto}
+.top{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:calc(60px + var(--safe-top,0px));padding:var(--safe-top,0px) 16px 0;max-width:720px;margin:0 auto}
 .top .brand{margin-right:auto}
 .about{max-width:720px;margin:0 auto;padding:30px 20px 90px}
 .about h1{font-size:clamp(2.2rem,8vw,3.6rem);line-height:1.04;letter-spacing:-.03em;font-weight:300}

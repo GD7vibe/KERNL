@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KERNL &mdash; Read less. Know more.</title>
 <meta name="description" content="Read less. Know more. The big ideas from great books, to read or listen to in ten minutes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,11 +11,12 @@
 <script defer src="/_vercel/insights/script.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--ink:#1a1714;--paper:#faf8f4;--warm:#f0ebe0;--accent:#8B4513;--accent-light:#c47a3a;--accent-pale:rgba(139,69,19,0.08);--muted:#7a7060;--border:rgba(139,69,19,0.14);--card:#ffffff;--success-bg:#e8f5ee;--success-fg:#2d6a4f;--error-bg:#fdf0f0;--error-fg:#8B1A1A;--radius:12px;--radius-sm:8px;--transition:0.3s ease}
+:root{--ink:#1a1714;--paper:#faf8f4;--warm:#f0ebe0;--accent:#8B4513;--accent-light:#c47a3a;--accent-pale:rgba(139,69,19,0.08);--muted:#7a7060;--border:rgba(139,69,19,0.14);--card:#ffffff;--success-bg:#e8f5ee;--success-fg:#2d6a4f;--error-bg:#fdf0f0;--error-fg:#8B1A1A;--radius:12px;--radius-sm:8px;--transition:0.3s ease;--safe-top:0px;--safe-right:0px;--safe-bottom:0px;--safe-left:0px;--safe-top:max(env(safe-area-inset-top,0px),var(--kernl-sat,0px));--safe-right:max(env(safe-area-inset-right,0px),var(--kernl-sar,0px));--safe-bottom:max(env(safe-area-inset-bottom,0px),var(--kernl-sab,0px));--safe-left:max(env(safe-area-inset-left,0px),var(--kernl-sal,0px))}
 html.dark{--ink:#e8e0d5;--paper:#1a1714;--warm:#242019;--accent:#c47a3a;--accent-light:#d4924f;--accent-pale:rgba(196,122,58,0.12);--muted:#9a8f80;--border:rgba(196,122,58,0.2);--card:#221f1a;--success-bg:#1a2e22;--success-fg:#5aab7a;--error-bg:#2e1a1a;--error-fg:#d4706f}
 html{font-size:16px;scroll-behavior:smooth}
 body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;transition:background var(--transition),color var(--transition)}
-#app{max-width:900px;margin:0 auto;padding:0 1.5rem 5rem}
+body::before{content:"";position:fixed;z-index:5;top:0;left:0;right:0;height:var(--safe-top,0px);background:var(--paper);pointer-events:none}
+#app{max-width:900px;margin:0 auto;padding:var(--safe-top,0px) max(1.5rem,var(--safe-right,0px)) calc(5rem + var(--safe-bottom,0px)) max(1.5rem,var(--safe-left,0px))}
 .masthead{text-align:center;padding:2rem 0 1.5rem;position:relative;margin-bottom:2rem}
 .masthead::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:80px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
 .logo{font-family:'Playfair Display',serif;font-size:clamp(2rem,6vw,3rem);font-weight:600;letter-spacing:0.12em;color:var(--ink);line-height:1;transition:color var(--transition)}
@@ -99,7 +100,7 @@ html.dark .player-scrub-row.active .scrub-track{background:rgba(196,122,58,0.18)
 .btn-action:hover{border-color:var(--accent-light);color:var(--accent);background:var(--warm)}
 @media(max-width:560px){
   body{overflow-x:hidden}
-  #app{padding:0 0 5rem}
+  #app{padding:var(--safe-top,0px) var(--safe-right,0px) calc(5rem + var(--safe-bottom,0px)) var(--safe-left,0px)}
   .masthead{padding:1.5rem 1rem 1.25rem;margin-bottom:1rem}
   .summary-card{border-radius:0;border-left:none;border-right:none;box-shadow:none;margin-bottom:0}
   .summary-header{padding:1.25rem 1rem 1rem}
