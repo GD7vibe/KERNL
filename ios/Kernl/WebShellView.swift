@@ -31,6 +31,7 @@ struct WebShellView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.automaticallyAdjustsScrollIndicatorInsets = false
         webView.applyPaper()
+        webView.observeTraits()
         let refresh = UIRefreshControl()
         refresh.addTarget(context.coordinator, action: #selector(Coordinator.refresh(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
@@ -67,10 +68,15 @@ struct WebShellView: UIViewRepresentable {
 
 final class KernlWebView: WKWebView {
     private var publishedSafeArea = UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1)
+    private var observingTraits = false
 
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        applyPaper()
+    /// iOS 17 replacement for traitCollectionDidChange. Paper colour follows light and dark.
+    func observeTraits() {
+        guard !observingTraits else { return }
+        observingTraits = true
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: KernlWebView, _: UITraitCollection) in
+            view.applyPaper()
+        }
     }
 
     override func safeAreaInsetsDidChange() {

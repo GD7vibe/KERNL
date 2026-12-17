@@ -13,9 +13,10 @@ struct RootView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            paper
+            // The page colour fills the status band. The web view itself stays in the safe area,
+            // so the header cannot slide under the notch even when the site reports no CSS inset.
+            paper.ignoresSafeArea()
             WebShellView(model: model)
-                .ignoresSafeArea()
             if model.loading && !model.showSplash {
                 ProgressView(value: min(max(model.progress, 0.05), 1))
                     .progressViewStyle(.linear)
