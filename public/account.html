@@ -146,7 +146,9 @@ function rowHtml(title, author, synopsis, key, idx, removable, it) {
   const L = listenOf(it);
   const heard = L ? ' heard' + (L.done ? ' done' : '') : '';
   const style = '--g:' + g.bg + (L ? ';--heard:' + L.pct + '%;--wash:' + washOf(g.bg, L.done) : '');
-  return '<div class="brow-wrap"><button class="brow' + heard + '" type="button" data-i="' + idx + '" style="' + style + '"><div class="hd"><span class="tile">' + SCENES.svg(key, { slice: true }) + '</span><span class="tx"><div class="tt">' + esc(title) + '</div><div class="au">' + esc(author || '') + '</div>' + progHtml(it) + '</span></div>' +
+  const titled = String(title || '').replace(/([A-Z][a-z]+)by\s*(?=[A-Z])/g, '$1 by ');
+  const named = String(author || '').replace(/([A-Z][a-z]+)by\s*(?=[A-Z])/g, '$1 by ');
+  return '<div class="brow-wrap"><button class="brow' + heard + '" type="button" data-i="' + idx + '" style="' + style + '"><div class="hd"><span class="tile">' + SCENES.svg(key, { slice: true }) + '</span><div class="tx"><div class="tt">' + esc(titled) + '</div><div class="au">' + esc(named) + '</div>' + progHtml(it) + '</div></div>' +
     '<div class="syn"><div><p>' + esc(synopsis || '') + '</p></div></div></button>' +
     (removable ? '<button class="rm" type="button" data-rm="' + idx + '" aria-label="Remove ' + esc(title) + '">' + icon('x') + '</button>' : '') + '</div>';
 }

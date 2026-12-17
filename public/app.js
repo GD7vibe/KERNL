@@ -72,6 +72,10 @@ function parseWords(w) {
   return [];
 }
 function stripGenreLine(html) { return String(html || '').replace(/^GENRE:(FICTION|NONFICTION)\s*/i, '').replace(/^<p>GENRE:(FICTION|NONFICTION)<\/p>\s*/i, ''); }
+// "Educationby Tara" was a title and an author run together. Put the space back, and leave "nearby" alone.
+function spaceBeforeBy(s) {
+  return String(s || '').replace(/([A-Z][a-z]+)by\s*(?=[A-Z])/g, '$1 by ');
+}
 
 // Summaries are model-written HTML. Keep only plain formatting so nothing in them can run or load anything.
 const ALLOWED_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'BLOCKQUOTE', 'BR', 'HR']);
@@ -358,7 +362,7 @@ function appendShelfRows() {
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'brow'; el.dataset.i = String(_shelfShown + i);
     el.style.setProperty('--g', g.bg);
-    el.innerHTML = '<div class="hd"><span class="tile">' + SCENES.svg(_shelfKey, { slice: true }) + '</span><span class="tx"><div class="tt">' + esc(b.title) + '</div><div class="au">' + esc(b.author || '') + '</div></span></div>' +
+    el.innerHTML = '<div class="hd"><span class="tile">' + SCENES.svg(_shelfKey, { slice: true }) + '</span><div class="tx"><div class="tt">' + esc(spaceBeforeBy(b.title)) + '</div><div class="au">' + esc(spaceBeforeBy(b.author || '')) + '</div></div></div>' +
       '<div class="syn"><div><p>' + esc(b.synopsis || '') + '</p></div></div>';
     frag.appendChild(el);
     if (_rowObs) _rowObs.observe(el.querySelector('.hd'));
@@ -444,7 +448,7 @@ function renderSearch() {
   }
   out.innerHTML = top.map((b, i) => {
     const g = SCENES.byKey(b._g);
-    return '<button class="brow" type="button" data-s="' + i + '" style="--g:' + g.bg + '"><div class="hd"><span class="tile">' + SCENES.svg(b._g, { slice: true }) + '</span><span class="tx"><div class="tt">' + esc(b.title) + '</div><div class="au">' + esc(b.author || '') + '</div></span></div></button>';
+    return '<button class="brow" type="button" data-s="' + i + '" style="--g:' + g.bg + '"><div class="hd"><span class="tile">' + SCENES.svg(b._g, { slice: true }) + '</span><div class="tx"><div class="tt">' + esc(spaceBeforeBy(b.title)) + '</div><div class="au">' + esc(spaceBeforeBy(b.author || '')) + '</div></div></div></button>';
   }).join('') + (scored.length > 40 ? '<p class="s-hint">Showing 40 of ' + scored.length + '. Keep typing to narrow it down.</p>' : '');
 }
 let _searchHits = [];
@@ -561,8 +565,8 @@ function showSummary(title, author, html, plain, words, opts) {
   const g = SCENES.byKey(key);
   $('reader').style.setProperty('--g', g.bg);
   $('r-cover').innerHTML = SCENES.svg(key);
-  $('s-title').textContent = title;
-  $('s-author').textContent = author ? 'by ' + author : '';
+  $('s-title').textContent = spaceBeforeBy(title);
+  $('s-author').textContent = author ? 'by ' + spaceBeforeBy(author).replace(/^by\s+/i, '') : '';
   $('summary-body').innerHTML = clean;
   $('buy-btn').href = makeAmazonUrl(title, author);
   resetScrubUI();
@@ -668,8 +672,9 @@ function onReaderScroll() {
 
 // The phone scrolls #reader. The wide layout scrolls .r-sheet instead, which drops scrollTop to 0.
 // Remember the paragraph in view, and the scroll ratio, so a fold or unfold can put it back.
-let _anchorEl = null, _anchorOff = 0, _anchorRatio = 0, _freezeAnchor = false;
+let _anchorEl = null, _anchorOff = 0, _anchorRatio = 0, _nearTop = true, _freezeAnchor = false;
 let _lastLayoutW = window.innerWidth, _scrollerWas = null;
+const NEAR_TOP = 48;
 function readingScroller() {
   const reader = $('reader');
   if (!reader) return null;
@@ -686,12 +691,21 @@ function clearReadingAnchor() {
   _anchorEl = null;
   _anchorOff = 0;
   _anchorRatio = 0;
+  _nearTop = true;
 }
 function noteReadingAnchor() {
   if (_freezeAnchor || !readerVisible()) return;
   const scroller = readingScroller();
   const prose = $('summary-body');
   if (!scroller || !prose) return;
+  if (scroller.scrollTop <= NEAR_TOP) {
+    _nearTop = true;
+    _anchorEl = null;
+    _anchorOff = 0;
+    _anchorRatio = 0;
+    return;
+  }
+  _nearTop = false;
   const span = scroller.scrollHeight - scroller.clientHeight;
   _anchorRatio = span > 0 ? scroller.scrollTop / span : 0;
   const edge = scroller.getBoundingClientRect().top + 16;
@@ -707,6 +721,13 @@ function noteReadingAnchor() {
 }
 function restoreReadingAnchor() {
   if (!readerVisible()) return;
+  const reader = $('reader');
+  const sheet = reader && reader.querySelector('.r-sheet');
+  if (_nearTop) {
+    if (reader) reader.scrollTop = 0;
+    if (sheet) sheet.scrollTop = 0;
+    return;
+  }
   const scroller = readingScroller();
   if (!scroller) return;
   if (_anchorEl && _anchorEl.isConnected) {
@@ -724,13 +745,14 @@ function onLayoutResize() {
   const jumped = Math.abs(w - _lastLayoutW) > 40 || (scroller && _scrollerWas && scroller !== _scrollerWas);
   _lastLayoutW = w;
   _scrollerWas = scroller;
-  if (!jumped || !readerVisible() || (!_anchorEl && !_anchorRatio)) return;
-  const el = _anchorEl, off = _anchorOff, ratio = _anchorRatio;
+  if (!jumped || !readerVisible() || (!_anchorEl && !_anchorRatio && !_nearTop)) return;
+  const el = _anchorEl, off = _anchorOff, ratio = _anchorRatio, near = _nearTop;
   _freezeAnchor = true;
   const put = function () {
     _anchorEl = el;
     _anchorOff = off;
     _anchorRatio = ratio;
+    _nearTop = near;
     restoreReadingAnchor();
   };
   requestAnimationFrame(function () {
@@ -745,6 +767,11 @@ _scrollerWas = readingScroller();
 window.addEventListener('resize', onLayoutResize);
 window.addEventListener('kernl-layout', onLayoutResize);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', onLayoutResize);
+function hidePreviewChrome() {
+  document.querySelectorAll('vercel-live-feedback').forEach(function (el) { el.remove(); });
+}
+hidePreviewChrome();
+new MutationObserver(hidePreviewChrome).observe(document.documentElement, { childList: true, subtree: true });
 function onGenreScroll() {
   const r = $('genre');
   const h = $('genre-art').offsetHeight || 240;
