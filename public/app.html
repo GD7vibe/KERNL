@@ -177,18 +177,23 @@ html.dark .hc-bar{background:rgba(0,0,0,.2)}
 /* Mini player. A solid strip from the top of the screen, so nothing shows in the status band or through the bar. */
 .mini{position:fixed;top:-4px;left:0;right:0;z-index:140;box-sizing:border-box;width:auto;height:calc(var(--safe-top,0px) + 64px);display:flex;align-items:center;gap:8px;padding:calc(var(--safe-top,0px) + 4px) calc(var(--safe-right,0px) + 8px) 8px calc(var(--safe-left,0px) + 6px);border-radius:0;background-color:var(--bg);border:0;box-shadow:none;transform:translateY(-100%);opacity:1;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .mini.show{transform:none;pointer-events:auto}
-/* Solid lip under the bar so a glyph cannot show along the edge. Wide layouts add a full line, because the reading pane clips just below the strip. */
-.mini::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:16px;background:linear-gradient(to bottom,var(--bg) 0 12px,var(--bg) 12px);pointer-events:none}
+/* The lip exists only while the bar is on screen. A hanging edge on the hidden bar was covering the Duo inner header. */
+.mini.show::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:14px;background:var(--bg);pointer-events:none}
 html.dark .mini{background-color:var(--bg);border:0;box-shadow:none}
-html.dark .mini::after{background:var(--bg)}
+html.dark .mini.show::after{background:var(--bg)}
 body:has(#mini.show) .safe-shield-top{height:calc(var(--safe-top,0px) + 64px);z-index:135}
 .mini-back{width:44px;height:44px;flex:none;border-radius:50%;background-color:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center}
 .mini-back .icon{width:22px;height:22px}
 .r-topshade{display:none}
-body:has(#mini.show) .r-topshade{display:block;position:sticky;top:0;z-index:8;height:calc(var(--safe-top,0px) + 64px + 3.4rem);margin:0 0 calc(-1 * (var(--safe-top,0px) + 64px + 3.4rem));background-color:var(--bg);pointer-events:none}
 body:has(#mini.show) .reader .r-sheet{border-top-left-radius:0;border-top-right-radius:0}
+/* The wide reading pane masks itself. Everything through the bar plus one line stays invisible, then a short fade, at every scroll position. */
 @media (min-width:620px){
-  .mini::after{bottom:-3.4rem;height:calc(3.4rem + 4px);background:var(--bg)}
+  .mini.show::after{content:none}
+  body:has(#mini.show) .reader .r-sheet{
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent calc(var(--safe-top,0px) + 64px + 2.2rem),#000 calc(var(--safe-top,0px) + 64px + 2.7rem),#000 100%);
+    mask-image:linear-gradient(to bottom,transparent 0,transparent calc(var(--safe-top,0px) + 64px + 2.2rem),#000 calc(var(--safe-top,0px) + 64px + 2.7rem),#000 100%);
+    -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat
+  }
 }
 .mini-play{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .mini-play:disabled{opacity:.4}
