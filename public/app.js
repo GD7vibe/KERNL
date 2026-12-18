@@ -72,9 +72,50 @@ function parseWords(w) {
   return [];
 }
 function stripGenreLine(html) { return String(html || '').replace(/^GENRE:(FICTION|NONFICTION)\s*/i, '').replace(/^<p>GENRE:(FICTION|NONFICTION)<\/p>\s*/i, ''); }
-// "Educationby Tara" was a title and an author run together. Put the space back, and leave "nearby" alone.
+// "Worldby Johan" and "<em>Future</em>by Swedish" were a title and "by" run together.
+// A short name that already ends in "by", such as Colby, is left as it is.
 function spaceBeforeBy(s) {
-  return String(s || '').replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
+  const html = String(s || '');
+  if (!html) return html;
+  if (html.indexOf('<') === -1) return html.replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const nodes = [];
+  const walker = document.createTreeWalker(tpl.content, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) nodes.push(n);
+  function lastChar(node) {
+    function from(el) {
+      if (!el) return '';
+      if (el.nodeType === 3) return el.nodeValue.replace(/\s+$/, '').slice(-1);
+      if (el.nodeType === 1) {
+        for (let i = el.childNodes.length - 1; i >= 0; i--) {
+          const c = from(el.childNodes[i]);
+          if (c) return c;
+        }
+      }
+      return '';
+    }
+    let cur = node;
+    while (cur) {
+      let prev = cur.previousSibling;
+      while (prev) {
+        const c = from(prev);
+        if (c) return c;
+        prev = prev.previousSibling;
+      }
+      cur = cur.parentNode;
+      if (!cur || cur.nodeType === 11) return '';
+    }
+    return '';
+  }
+  nodes.forEach(node => {
+    node.nodeValue = node.nodeValue.replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
+    if (/^by(?=\s*[A-Z])/.test(node.nodeValue) && /[A-Za-z]/.test(lastChar(node))) {
+      node.nodeValue = ' ' + node.nodeValue;
+    }
+  });
+  return tpl.innerHTML;
 }
 
 // Summaries are model-written HTML. Keep only plain formatting so nothing in them can run or load anything.
@@ -768,7 +809,7 @@ window.addEventListener('resize', onLayoutResize);
 window.addEventListener('kernl-layout', onLayoutResize);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', onLayoutResize);
 function hidePreviewChrome() {
-  document.querySelectorAll('vercel-live-feedback').forEach(function (el) { el.remove(); });
+  document.querySelectorAll('vercel-live-feedback, iframe[src*="vercel.live"]').forEach(function (el) { el.remove(); });
 }
 hidePreviewChrome();
 new MutationObserver(hidePreviewChrome).observe(document.documentElement, { childList: true, subtree: true });
