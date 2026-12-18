@@ -8,6 +8,9 @@ final class WebModel: ObservableObject {
     @Published var loadError: String?
     @Published var loading = true
     @Published var progress: Double = 0
+    /// The page's own light/dark choice, once it has applied. Nil until then, so the
+    /// first paint still follows the system and the page can read it.
+    @Published var pageIsDark: Bool?
 
     private let started = Date()
     private var revealed = false

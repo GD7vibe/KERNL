@@ -14,6 +14,12 @@
   --serif:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --topbar-h:60px;
+  /* Insets are 0 in a normal browser. The iOS shell also publishes --kernl-sa* from the real safe area. */
+  --safe-top:0px; --safe-right:0px; --safe-bottom:0px; --safe-left:0px;
+  --safe-top:max(env(safe-area-inset-top,0px),var(--kernl-sat,0px));
+  --safe-right:max(env(safe-area-inset-right,0px),var(--kernl-sar,0px));
+  --safe-bottom:max(env(safe-area-inset-bottom,0px),var(--kernl-sab,0px));
+  --safe-left:max(env(safe-area-inset-left,0px),var(--kernl-sal,0px));
   color-scheme:light;
 }
 html.dark{
@@ -31,7 +37,11 @@ html.dark{
 /* ── Base ───────────────────────────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box}
 html{font-size:16px;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:1rem;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;min-height:100vh;padding:0 var(--safe-right) var(--safe-bottom) var(--safe-left);background:var(--bg);color:var(--text);font-family:var(--sans);font-size:1rem;line-height:1.55;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+/* Preview comments sit on top of the page. They are not part of the reader. */
+vercel-live-feedback,iframe[src*="vercel.live"]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Keeps scrolling text out of a top status bar. Fixed layers sit above this. Zero height when there is no inset. */
+body::before{content:"";position:fixed;z-index:70;top:0;left:0;right:0;height:var(--safe-top);background:var(--bg);pointer-events:none}
 h1,h2,h3,h4,p,ul,ol,figure{margin:0}
 img,svg{display:block;max-width:100%}
 a{color:var(--accent);text-decoration:none}
@@ -57,9 +67,13 @@ button:disabled{cursor:not-allowed}
 .spacer{flex:1}
 
 /* ── Top bar ────────────────────────────────────────────────────────────── */
-.topbar{position:sticky;top:0;z-index:50;height:var(--topbar-h);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
-.topbar .wrap{height:100%;display:flex;align-items:center;gap:10px}
-.brand{font-family:var(--serif);font-weight:800;font-size:1.35rem;letter-spacing:.14em;color:var(--text);line-height:1;display:inline-flex;align-items:baseline;gap:0;text-decoration:none!important}
+.topbar{position:sticky;top:0;z-index:50;box-sizing:border-box;height:calc(var(--topbar-h) + var(--safe-top));margin-left:calc(-1 * var(--safe-left));margin-right:calc(-1 * var(--safe-right));padding:var(--safe-top) var(--safe-right) 0 var(--safe-left);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.topbar .wrap{height:var(--topbar-h);display:flex;align-items:center;gap:10px}
+/* Header controls stay a 44pt target on every edge, including a status bar on the right. */
+.top .iconbtn,.topbar .iconbtn,.top .about-link,.topbar .btn{min-width:44px;min-height:44px}
+.top .iconbtn,.topbar .iconbtn{width:44px;height:44px;flex-shrink:0}
+.top .about-link,.top .brand,.topbar .brand{display:inline-flex;align-items:center}
+.brand{font-family:var(--serif);font-weight:800;font-size:1.35rem;letter-spacing:.14em;color:var(--text);line-height:1;display:inline-flex;align-items:center;gap:0;text-decoration:none!important;min-height:44px}
 .brand b{color:var(--accent);font-weight:800}
 .brand small{display:none;font-family:var(--sans);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text-3);margin-left:12px;font-weight:500}
 @media(min-width:760px){.brand small{display:inline}}
@@ -136,14 +150,14 @@ button:disabled{cursor:not-allowed}
 .book-by{font-size:.8rem;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ── Modal / sheet ──────────────────────────────────────────────────────── */
-.overlay{position:fixed;inset:0;z-index:200;background:rgba(14,11,9,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;animation:kfade .15s ease}
+.overlay{position:fixed;inset:0;z-index:200;background:rgba(14,11,9,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:max(20px,var(--safe-top)) max(20px,var(--safe-right)) max(20px,var(--safe-bottom)) max(20px,var(--safe-left));animation:kfade .15s ease}
 .modal{width:100%;max-width:460px;max-height:calc(100vh - 40px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);padding:26px;animation:krise .2s ease}
 .modal h3{font-family:var(--serif);font-size:1.3rem;font-weight:600;margin-bottom:6px}
 .modal .sub{font-size:.92rem;color:var(--text-2);line-height:1.55;margin-bottom:18px}
 .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
 @media(max-width:560px){
   .overlay.sheet{align-items:flex-end;padding:0}
-  .overlay.sheet .modal{max-width:none;border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;padding-bottom:calc(26px + env(safe-area-inset-bottom));animation:kslide .22s ease}
+  .overlay.sheet .modal{max-width:none;border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;max-height:calc(100vh - 40px - var(--safe-top));padding:26px max(26px,var(--safe-right)) calc(26px + var(--safe-bottom)) max(26px,var(--safe-left));animation:kslide .22s ease}
 }
 @keyframes kfade{from{opacity:0}to{opacity:1}}
 @keyframes krise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
@@ -160,7 +174,7 @@ button:disabled{cursor:not-allowed}
 .menu-label{padding:8px 12px 4px;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);font-weight:600}
 
 /* ── Toast ──────────────────────────────────────────────────────────────── */
-.toasts{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,420px)}
+.toasts{position:fixed;left:calc(50% + (var(--safe-left) - var(--safe-right)) / 2);bottom:calc(24px + var(--safe-bottom));transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(420px,calc(100vw - var(--safe-left) - var(--safe-right) - 24px))}
 .toast{pointer-events:auto;width:100%;padding:13px 16px;border-radius:var(--r-sm);background:var(--text);color:var(--bg);font-size:.92rem;line-height:1.45;box-shadow:var(--shadow-lg);animation:krise .2s ease;display:flex;gap:10px;align-items:flex-start}
 .toast.err{background:var(--err);color:#fff}
 .toast.ok{background:var(--ok);color:#fff}
@@ -195,7 +209,8 @@ html.dark .toast.err,html.dark .toast.ok{color:#14110f}
 .brow .hd{display:flex;align-items:center;gap:14px}
 .brow .tile{width:54px;height:54px;border-radius:15px;flex-shrink:0;background:var(--g);overflow:hidden;color:var(--ink);border:1.5px solid rgba(23,18,43,.5);box-shadow:0 3px 0 rgba(23,18,43,.22)}
 .brow .tile svg{width:100%;height:100%;display:block}
-.brow .tx{min-width:0;flex:1}
+.brow .tx{display:block;min-width:0;flex:1}
+.brow .tt,.brow .au{display:block}
 .brow .tt{font-weight:700;font-size:1rem;line-height:1.25;letter-spacing:-.01em}
 .brow .au{font-size:.85rem;color:var(--text-2);margin-top:2px}
 .brow .syn{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease,margin .35s ease;margin-left:68px}

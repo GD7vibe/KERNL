@@ -2,17 +2,18 @@
 <html lang="en-GB">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy Policy — KERNL</title>
 <link rel="icon" href="/icon-192.png?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="/kernl-ui.js"></script>
 <style>
-:root{--ink:#1b1533;--paper:#f3ecfb;--muted:#675f82;--accent:#238a83;--border:rgba(40,24,80,.12)}
+:root{--ink:#1b1533;--paper:#f3ecfb;--muted:#675f82;--accent:#238a83;--border:rgba(40,24,80,.12);--safe-top:0px;--safe-right:0px;--safe-bottom:0px;--safe-left:0px;--safe-top:max(env(safe-area-inset-top,0px),var(--kernl-sat,0px));--safe-right:max(env(safe-area-inset-right,0px),var(--kernl-sar,0px));--safe-bottom:max(env(safe-area-inset-bottom,0px),var(--kernl-sab,0px));--safe-left:max(env(safe-area-inset-left,0px),var(--kernl-sal,0px))}
 html.dark{--ink:#f0ebff;--paper:#15112a;--muted:#aba3cd;--accent:#5fd4c9;--border:rgba(235,228,255,.14)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;line-height:1.75;font-size:1rem;-webkit-font-smoothing:antialiased}
-main{max-width:700px;margin:0 auto;padding:2.5rem 20px 5rem}
+body::before{content:"";position:fixed;z-index:5;top:0;left:0;right:0;height:var(--safe-top);background:var(--paper);pointer-events:none}
+main{max-width:700px;margin:0 auto;padding:max(2.5rem,var(--safe-top)) max(20px,var(--safe-right)) calc(5rem + var(--safe-bottom)) max(20px,var(--safe-left))}
 a{color:var(--accent)}
 h1{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:clamp(1.8rem,5vw,2.4rem);line-height:1.15;margin:0 0 .35rem}
 h2{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:1.25rem;margin:2.2rem 0 .5rem;padding-top:1.4rem;border-top:1px solid var(--border)}
