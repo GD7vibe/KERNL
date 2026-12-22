@@ -730,5 +730,21 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     console.log('ok the iOS shell keeps one bundle id, posts the signed transaction, and offers Sign in with Apple');
   }
 
+  // Home layout: non-subscribers use the meter card only (no tall limit-note squeezing genres)
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const appjs = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
+    const start = appjs.indexOf('function renderUser()');
+    const end = appjs.indexOf('async function handleSignOut', start);
+    assert.ok(start >= 0 && end > start, 'renderUser source');
+    const ru = appjs.slice(start, end);
+    assert.ok(ru.includes("meter.classList.toggle('is-cta', noLib)"), 'meter trial CTA mode');
+    assert.ok(ru.includes('meter.href = guest ? \'/login.html#signup\' : \'/upgrade.html\''), 'no-access meter links to upgrade');
+    assert.ok(!/!hasLibraryAccess\(\)[\s\S]{0,600}limit-note[\s\S]{0,120}hidden = false/.test(ru), 'limit-note not shown for no library access');
+    assert.ok(!ru.includes('Pro trial: up to'), 'no long trial blurb on home');
+    console.log('ok home keeps genre grid height: meter CTA, short limit-note only');
+  }
+
   console.log('\nALL PASSED');
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

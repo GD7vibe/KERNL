@@ -276,7 +276,7 @@ function renderTierCard(profile, quota) {
       (left == null ? '' : ' ' + left + ' left.') + '</div></div>';
   } else if (tier === 'trial') {
     const exp = profile && profile.apple_expires_at ? fmtDate(profile.apple_expires_at) : '';
-    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">New titles: unlock when your subscription starts after the free trial.' +
+    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">Up to ' + limit + ' library books during your trial. New titles unlock when your subscription starts after the free trial.' +
       (exp ? ' Trial ends ' + esc(exp) + '.' : '') + '</p>';
   } else if (tier === 'free') {
     creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">Start a 7-day free trial of KERNL Pro in the iOS app, then &pound;19.99 a year.</p>';

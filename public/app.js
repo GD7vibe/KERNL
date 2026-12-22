@@ -242,14 +242,27 @@ function renderUser() {
   // Pro-only buttons (audio share / generate — paid Pro, not intro trial)
   document.querySelectorAll('.pro-audio').forEach(b => { b.hidden = !isPro(); });
 
-  // Usage card
-  $('meter').hidden = false;
-  if (!hasLibraryAccess()) {
-    $('meter-label').textContent = guest ? 'Demo reading' : 'KERNL Pro';
-    $('meter-num').textContent = guest ? '1' : '—';
-    $('meter-of').textContent = guest ? 'demo book' : 'Start free trial';
+  // Usage card (fixed height on home: no extra limit-note for non-subscribers)
+  const meter = $('meter');
+  const meterBar = $('meter-bar');
+  const meterGo = $('meter-go');
+  const noLib = !hasLibraryAccess();
+  meter.hidden = false;
+  meter.classList.toggle('is-cta', noLib);
+  if (noLib) {
+    $('meter-label').textContent = 'KERNL Pro';
+    $('meter-num').textContent = '7 days';
+    $('meter-of').textContent = 'free trial';
+    if (meterBar) meterBar.hidden = true;
     $('meter-fill').style.width = '0%';
+    meter.href = guest ? '/login.html#signup' : '/upgrade.html';
+    meter.setAttribute('aria-label', guest ? 'Sign in to start your KERNL Pro free trial' : 'Start your KERNL Pro free trial');
+    if (meterGo) meterGo.textContent = guest ? 'Sign in to try Pro \u203A' : 'Start free trial \u203A';
   } else {
+    if (meterBar) meterBar.hidden = false;
+    meter.href = '/account.html';
+    meter.setAttribute('aria-label', 'Open my library');
+    if (meterGo) meterGo.textContent = 'My library \u203A';
     $('meter-label').textContent = isTrial() ? 'Trial books left' : 'Library books left';
     $('meter-num').textContent = String(remaining);
     $('meter-of').textContent = 'of ' + limit;
@@ -270,23 +283,15 @@ function renderUser() {
     }
   }
 
-  // Limit note (the library allowance, not the new-title cap)
+  // Limit note on home only when the meter bar already reflects a hard cap (keeps the genre grid tall)
   const note = $('limit-note');
-  if (!hasLibraryAccess()) {
-    note.innerHTML = guest
-      ? 'Read the <b>Meditations</b> demo free. <a href="/login.html#signup"><b>Sign in</b></a> to start your 7-day KERNL Pro trial in the iOS app, then ' + PRO_PRICE_LABEL + '.'
-      : '<a href="/upgrade.html"><b>Start your 7-day free trial</b></a> of KERNL Pro in the iOS app, then ' + PRO_PRICE_LABEL + '. Cancel anytime in Settings.';
-    note.hidden = false;
-  } else if (remaining <= 0) {
+  note.hidden = true;
+  note.innerHTML = '';
+  if (hasLibraryAccess() && remaining <= 0) {
     note.innerHTML = isTrial()
-      ? 'You have used all ' + limit + ' trial library books. <a href="/upgrade.html"><b>Subscribe</b></a> to keep reading when the trial ends.'
+      ? 'Trial library full. <a href="/upgrade.html"><b>Subscribe</b></a> to keep reading.'
       : 'You have reached your ' + limit + ' library books for this year.';
     note.hidden = false;
-  } else if (isTrial()) {
-    note.innerHTML = 'Pro trial: up to ' + limit + ' library books. <b>New titles unlock when your subscription starts</b> after the free week.';
-    note.hidden = false;
-  } else {
-    note.hidden = true;
   }
 
   // Account menu
