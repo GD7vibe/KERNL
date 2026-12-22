@@ -809,11 +809,7 @@ _scrollerWas = readingScroller();
 window.addEventListener('resize', onLayoutResize);
 window.addEventListener('kernl-layout', onLayoutResize);
 if (window.visualViewport) window.visualViewport.addEventListener('resize', onLayoutResize);
-function hidePreviewChrome() {
-  document.querySelectorAll('vercel-live-feedback, iframe[src*="vercel.live"]').forEach(function (el) { el.remove(); });
-}
-hidePreviewChrome();
-new MutationObserver(hidePreviewChrome).observe(document.documentElement, { childList: true, subtree: true });
+if (window.KUI && KUI.hidePreviewChrome) KUI.hidePreviewChrome();
 function onGenreScroll() {
   const r = $('genre');
   const h = $('genre-art').offsetHeight || 240;

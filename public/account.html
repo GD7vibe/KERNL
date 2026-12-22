@@ -60,6 +60,14 @@ details.fold>.inner{margin-top:14px}
 .lib-sec .ct{font-size:.82rem;font-weight:600;color:var(--text-3);margin-left:8px}
 .empty{text-align:center;padding:30px 16px;color:var(--text-2)}
 .loadingline{display:flex;align-items:center;gap:10px;color:var(--text-2);padding:6px 0}
+.delete-fold{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
+.delete-fold>summary{list-style:none;cursor:pointer;font-size:.88rem;font-weight:600;color:var(--text-3);padding:4px 0}
+.delete-fold>summary::-webkit-details-marker{display:none}
+.delete-fold>summary:hover,.delete-fold>summary:focus-visible{color:var(--text-2)}
+.delete-fold>.inner{margin-top:12px;max-width:36rem}
+.delete-fold .muted{font-size:.86rem;line-height:1.55}
+.delete-fold .delete-act{margin-top:14px}
+@media(min-width:620px){.delete-fold{margin-top:32px;padding-top:22px}}
 </style>
 </head>
 <body>
@@ -79,11 +87,6 @@ details.fold>.inner{margin-top:14px}
   <p class="sub" id="who-sub"></p>
   <div class="stack">
     <div class="card pad" id="tier-card"><div class="loadingline"><div class="spinner"></div>Loading&hellip;</div></div>
-    <div class="card pad" id="delete-card" hidden>
-      <div class="sec-h">Delete account</div>
-      <p class="muted" style="line-height:1.55">This permanently deletes your KERNL account, library and reading portrait. It cannot be undone. If you subscribed to Pro in the iOS app, cancel that subscription in Settings, then Apple ID, then Subscriptions as well, or Apple will keep charging you.</p>
-      <div style="margin-top:14px"><button class="btn danger" id="delete-account" type="button">Delete my account</button></div>
-    </div>
     <details class="card pad fold" id="portrait-card" hidden>
       <summary><span class="grow">Your reading portrait</span><span data-icon="chevron"></span></summary>
       <div class="inner" id="portrait-body"></div>
@@ -97,6 +100,13 @@ details.fold>.inner{margin-top:14px}
       <div id="library-container"><div class="loadingline"><div class="spinner"></div>Loading your books&hellip;</div></div>
     </div>
   </div>
+  <details class="delete-fold" id="delete-card" hidden>
+    <summary>Delete account</summary>
+    <div class="inner">
+      <p class="muted">This permanently deletes your KERNL account, library and reading portrait. It cannot be undone. If you subscribed to Pro in the iOS app, cancel that subscription in Settings, then Apple ID, then Subscriptions as well, or Apple will keep charging you.</p>
+      <div class="delete-act"><button class="btn sm ghost danger" id="delete-account" type="button">Delete my account</button></div>
+    </div>
+  </details>
   <div style="height:38vh" aria-hidden="true"></div>
 </main>
 
@@ -370,10 +380,29 @@ document.addEventListener('click', async e => {
   else { const s = (_items[+row.dataset.i] || {}).summaries || {}; openBook(s.title, s.author, s.id); }
 });
 $('signout').addEventListener('click', async () => { await sb.auth.signOut(); window.location.href = '/login.html'; });
+function confirmTypedDelete() {
+  return new Promise(resolve => {
+    let done = false;
+    const m = KUI.modal(
+      '<h3>Delete your account?</h3>' +
+      '<p class="sub muted" style="line-height:1.55">This permanently deletes your KERNL account, library and reading portrait. It cannot be undone. If you pay for Pro through Apple, cancel that subscription in Settings, then Apple ID, then Subscriptions as well.</p>' +
+      '<label class="label" style="display:block;margin-top:14px;font-size:.84rem;color:var(--text-2)">Type <strong>DELETE</strong> to confirm</label>' +
+      '<input class="field" id="delete-type" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE" style="width:100%;margin-top:6px;height:42px;padding:0 12px;border-radius:9px;border:1.5px solid var(--edge);background:var(--surface);font-size:.95rem">' +
+      '<div class="modal-actions"><button class="btn" type="button" data-no>Cancel</button><button class="btn danger sm" type="button" data-yes disabled>Delete account</button></div>',
+      { onClose: () => { if (!done) { done = true; resolve(false); } } }
+    );
+    const input = m.el.querySelector('#delete-type');
+    const yes = m.el.querySelector('[data-yes]');
+    input.addEventListener('input', () => { yes.disabled = input.value.trim() !== 'DELETE'; });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !yes.disabled) yes.click(); });
+    m.el.querySelector('[data-no]').onclick = () => m.close();
+    yes.onclick = () => { if (input.value.trim() !== 'DELETE') return; done = true; resolve(true); m.close(); };
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 50);
+  });
+}
 $('delete-account').addEventListener('click', async () => {
   if (!_session || _guest) return;
-  const ok = await KUI.confirm('Delete your account?', 'This permanently deletes your KERNL account and library. It cannot be undone. If you pay for Pro through Apple, cancel that subscription in your iPhone settings as well, or Apple will keep charging you.', 'Delete account', { danger: true });
-  if (!ok) return;
+  if (!await confirmTypedDelete()) return;
   const btn = $('delete-account');
   btn.disabled = true;
   try {
