@@ -79,6 +79,7 @@ html.dark .hc-bar{background:rgba(0,0,0,.2)}
 
 /* Layers: genre list, search, reader */
 .layer{position:fixed;z-index:100;top:0;right:0;bottom:0;left:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--g,var(--bg));scroll-padding-top:var(--safe-top,0px);scroll-padding-right:var(--safe-right,0px)}
+body:has(#mini.show) #reader{scroll-padding-top:calc(var(--safe-top,0px) + 52px)}
 .safe-shield{position:fixed;z-index:125;pointer-events:none;background-color:var(--bg);opacity:1}
 .safe-shield-top{top:0;left:0;right:0;height:var(--safe-top,0px)}
 .safe-shield-right{top:0;right:0;bottom:0;width:var(--safe-right,0px)}
@@ -135,6 +136,7 @@ html.dark .hc-bar{background:rgba(0,0,0,.2)}
 .act .c .icon{width:22px;height:22px}
 .r-body{margin-top:28px}
 .prose{font-size:1.04rem;line-height:1.85}
+.prose em,.prose i,.hc-note em,.hc-note i,.brow .tt em,.brow .tt i,.brow .au em,.brow .au i,.brow .syn em,.brow .syn i{padding-right:.12em}
 .prose h2{font-family:var(--serif);font-size:1.15rem;font-weight:800;color:var(--text);letter-spacing:-.01em}
 .words{margin-top:30px;border-radius:var(--r);background:var(--surface);overflow:hidden;border:1.5px solid var(--edge);box-shadow:0 4px 0 var(--edge-d),var(--lift)}
 .words summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px 18px;cursor:pointer;font-weight:700}
@@ -174,27 +176,13 @@ html.dark .hc-bar{background:rgba(0,0,0,.2)}
 .pc-sub{font-size:.78rem;color:var(--text-2);text-align:center;padding:2px 0 4px}
 .pc-sub.playing{color:var(--accent)}
 .acts{margin-top:20px}
-/* Mini player. A solid strip from the top of the screen, so nothing shows in the status band or through the bar. */
-.mini{position:fixed;top:-4px;left:0;right:0;z-index:140;box-sizing:border-box;width:auto;height:calc(var(--safe-top,0px) + 64px);display:flex;align-items:center;gap:8px;padding:calc(var(--safe-top,0px) + 4px) calc(var(--safe-right,0px) + 8px) 8px calc(var(--safe-left,0px) + 6px);border-radius:0;background-color:var(--bg);border:0;box-shadow:none;transform:translateY(-100%);opacity:1;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+/* Mini player. Opaque page colour, sitting on top of the scroller. Text may be cut only on this box's bottom edge. */
+.mini{position:fixed;top:0;left:0;right:0;z-index:140;box-sizing:border-box;width:auto;height:calc(var(--safe-top,0px) + 52px);display:flex;align-items:center;gap:8px;padding:var(--safe-top,0px) calc(var(--safe-right,0px) + 8px) 0 calc(var(--safe-left,0px) + 6px);border-radius:0;background-color:var(--bg);border:0;box-shadow:none;transform:translateY(-100%);opacity:1;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .mini.show{transform:none;pointer-events:auto}
-/* The lip exists only while the bar is on screen. A hanging edge on the hidden bar was covering the Duo inner header. */
-.mini.show::after{content:"";position:absolute;left:0;right:0;bottom:-12px;height:14px;background:var(--bg);pointer-events:none}
+body:has(#mini.show) #reader .l-back{visibility:hidden;pointer-events:none}
 html.dark .mini{background-color:var(--bg);border:0;box-shadow:none}
-html.dark .mini.show::after{background:var(--bg)}
-body:has(#mini.show) .safe-shield-top{height:calc(var(--safe-top,0px) + 64px);z-index:135}
 .mini-back{width:44px;height:44px;flex:none;border-radius:50%;background-color:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center}
 .mini-back .icon{width:22px;height:22px}
-.r-topshade{display:none}
-body:has(#mini.show) .reader .r-sheet{border-top-left-radius:0;border-top-right-radius:0}
-/* The wide reading pane masks itself. Everything through the bar plus one line stays invisible, then a short fade, at every scroll position. */
-@media (min-width:620px){
-  .mini.show::after{content:none}
-  body:has(#mini.show) .reader .r-sheet{
-    -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent calc(var(--safe-top,0px) + 64px + 2.2rem),#000 calc(var(--safe-top,0px) + 64px + 2.7rem),#000 100%);
-    mask-image:linear-gradient(to bottom,transparent 0,transparent calc(var(--safe-top,0px) + 64px + 2.2rem),#000 calc(var(--safe-top,0px) + 64px + 2.7rem),#000 100%);
-    -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat
-  }
-}
 .mini-play{width:32px;height:32px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .mini-play:disabled{opacity:.4}
 .mini-play .icon{width:16px;height:16px}
@@ -233,6 +221,8 @@ body:has(#mini.show) .reader .r-sheet{border-top-left-radius:0;border-top-right-
   .genre .l-art svg{flex:0 1 auto;height:auto;width:auto;max-width:min(72%,200px);max-height:min(26vh,200px)}
   .genre .l-art h2{position:relative;left:auto;right:auto;bottom:auto;flex:none;max-width:92%;margin:14px 0 0;text-align:center;font-size:clamp(1.35rem,2.6vw,1.9rem);line-height:1.05}
   .reader .r-sheet,.genre .l-sheet{margin:0;min-height:0;height:100%;max-height:100%;overflow:auto;border-radius:28px 0 0 28px;align-self:stretch;padding:calc(var(--safe-top,0px) + 20px) max(22px,var(--safe-right,0px)) calc(24px + var(--safe-bottom,0px)) max(22px,var(--safe-left,0px))}
+  .reader .r-sheet{border-radius:0}
+  body:has(#mini.show) .reader .r-sheet{scroll-padding-top:calc(var(--safe-top,0px) + 52px)}
   .reader .r-cover{width:min(70%,220px)}
 }
 @media (horizontal-viewport-segments:2){
@@ -307,7 +297,6 @@ body:has(#mini.show) .reader .r-sheet{border-top-left-radius:0;border-top-right-
   <button class="l-back" id="reader-close" type="button" aria-label="Back"><span data-icon="back"></span></button>
   <div class="l-art" id="r-art"><div class="r-cover" id="r-cover"></div></div>
   <div class="r-sheet">
-    <div class="r-topshade" aria-hidden="true"></div>
     <div class="r-in">
       <div class="pcard" id="player">
         <div class="pc-top">

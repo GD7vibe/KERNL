@@ -75,9 +75,10 @@ function stripGenreLine(html) { return String(html || '').replace(/^GENRE:(FICTI
 // "Worldby Johan" and "<em>Future</em>by Swedish" were a title and "by" run together.
 // A short name that already ends in "by", such as Colby, is left as it is.
 function spaceBeforeBy(s) {
-  const html = String(s || '');
+  let html = String(s || '');
   if (!html) return html;
   if (html.indexOf('<') === -1) return html.replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
+  html = html.replace(/<\/(em|i)>(?=\s*by\b)/gi, '</$1>\u00A0');
   const tpl = document.createElement('template');
   tpl.innerHTML = html;
   const nodes = [];
@@ -112,7 +113,7 @@ function spaceBeforeBy(s) {
   nodes.forEach(node => {
     node.nodeValue = node.nodeValue.replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
     if (/^by(?=\s*[A-Z])/.test(node.nodeValue) && /[A-Za-z]/.test(lastChar(node))) {
-      node.nodeValue = ' ' + node.nodeValue;
+      node.nodeValue = '\u00A0' + node.nodeValue;
     }
   });
   return tpl.innerHTML;
