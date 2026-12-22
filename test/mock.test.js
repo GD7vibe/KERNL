@@ -632,11 +632,12 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     console.log('ok an unverified notification is rejected');
 
     process.env.VERCEL = '1';
+    const u11TierBeforeSneaky = db.profiles.find(p => p.id === 'u11').tier;
     const sneaky = txJws({ transactionId: '2000000000000004', originalTransactionId: '2000000000000004', expiresDate: Date.now() + 86400000 });
     db.appleTx['2000000000000004'] = sneaky;
     r = await call(verify, { body: { signedTransaction: sneaky, transactionId: '2000000000000004' }, token: 'tokSteal' });
     assert.strictEqual(r.code, 400);
-    assert.strictEqual(db.profiles.find(p => p.id === 'u11').tier, 'free');
+    assert.strictEqual(db.profiles.find(p => p.id === 'u11').tier, u11TierBeforeSneaky);
     if (savedVercel == null) delete process.env.VERCEL; else process.env.VERCEL = savedVercel;
     delete process.env.KERNL_APPLE_TEST;
     delete process.env.KERNL_APPLE_TEST_ROOT;
