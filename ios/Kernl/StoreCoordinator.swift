@@ -89,6 +89,25 @@ final class StoreCoordinator {
         return nil
     }
 
+    func storeInfo() async -> [String: Any] {
+        let expected = KernlConfig.proProductID
+        guard !expected.isEmpty else { return ["ok": false] }
+        do {
+            guard let product = try await loadProProduct(expected) else { return ["ok": false] }
+            var introEligible = false
+            if let subscription = product.subscription {
+                introEligible = await subscription.isEligibleForIntroOffer
+            }
+            return [
+                "ok": true,
+                "displayPrice": product.displayPrice,
+                "introEligible": introEligible
+            ]
+        } catch {
+            return ["ok": false]
+        }
+    }
+
     func restore() async -> [String: Any] {
         do {
             try await AppStore.sync()

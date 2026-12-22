@@ -53,6 +53,7 @@ enum KernlBridge {
             oauthRedirect: \(redirect),
             purchasePro: function (productId) { return call('purchase', { productId: productId || '' }); },
             restorePro: function () { return call('restore', {}); },
+            storeInfo: function () { return call('storeInfo', {}); },
             signInWithApple: function () { return call('appleSignIn', {}); }
           };
           function kernlReportChrome() {

@@ -22,6 +22,8 @@
 .list{list-style:none;padding:0;margin:18px 0 0}
 .list li{display:flex;gap:10px;padding:7px 0}
 .list svg{color:var(--ok);margin-top:3px}
+.legal{font-size:.82rem;line-height:1.55;color:var(--text-3);margin-top:18px}
+.legal a{color:var(--text-2);text-decoration:underline}
 </style>
 </head>
 <body>
@@ -35,36 +37,36 @@
   </div>
 </header>
 <main class="wrap narrow page">
-  <h1>KERNL Pro</h1>
-  <p class="muted">For people who read a lot. &pound;20 a year, bought in the KERNL iOS app.</p>
+  <h1 id="pay-h1">KERNL Pro</h1>
+  <p class="muted" id="pay-lead">Read up to 200 library books a year, with audio. New titles unlock with a paid subscription.</p>
   <div class="card pad" style="margin-top:22px">
-    <div class="price">&pound;20 <span class="faint" style="font-size:1rem;font-weight:400">a year</span></div>
+    <div class="price" id="pay-price">&pound;19.99 <span class="faint" style="font-size:1rem;font-weight:400">a year</span></div>
+    <p class="muted" id="pay-trial-line" style="margin-top:8px;line-height:1.55"></p>
     <ul class="list">
-      <li><span data-icon="check"></span>200 library books a year (free accounts get 36)</li>
-      <li><span data-icon="check"></span>10 new titles a year, written when a book is not in the library yet</li>
-      <li><span data-icon="check"></span>Audio for every book, made on demand</li>
-      <li><span data-icon="check"></span>Share audio by email or WhatsApp</li>
+      <li><span data-icon="check"></span>200 library books during your trial and subscription</li>
+      <li><span data-icon="check"></span>10 new titles a year once you are a paying subscriber</li>
+      <li><span data-icon="check"></span>Audio for every book, made on demand (paid Pro)</li>
+      <li><span data-icon="check"></span>Cancel anytime in iPhone Settings &rarr; Apple ID &rarr; Subscriptions</li>
     </ul>
-    <div class="note" id="iap-standing" style="margin-top:22px">Pro is purchased in the iOS app. This website cannot take payment. If you have already subscribed, open KERNL on your iPhone and restore purchases. The new-title allowance is separate from the 200 library books, and it renews on a rolling 12 months.</div>
-    <div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:10px">
-      <button class="btn primary" id="iap-buy" type="button">Get Pro in the iOS app</button>
+    <div id="iap-web" hidden style="margin-top:22px">
+      <a class="btn primary block" href="https://apps.apple.com/search?term=KERNL" target="_blank" rel="noopener">Get KERNL on the App Store</a>
+      <p class="muted" style="margin-top:12px;line-height:1.55">Subscriptions are only available in the iOS app. Demo books remain free to read here.</p>
+    </div>
+    <div id="iap-native" hidden style="margin-top:22px;display:flex;flex-wrap:wrap;gap:10px">
+      <button class="btn primary" id="iap-buy" type="button">Start free trial</button>
       <button class="btn" id="iap-restore" type="button">Restore purchases</button>
     </div>
     <p class="muted" id="iap-note" hidden style="margin-top:14px;line-height:1.55"></p>
-    <p class="muted" style="margin-top:18px">Questions? Email <a href="mailto:duffgaryduff@hotmail.com">duffgaryduff@hotmail.com</a>.</p>
+    <p class="legal">By subscribing you agree to Apple&rsquo;s <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Licensed Application End User License Agreement</a> and KERNL&rsquo;s <a href="/privacy.html">Privacy Policy</a>. Payment is charged to your Apple ID. The subscription renews unless you cancel at least 24 hours before the end of the period.</p>
   </div>
 </main>
 <script>
-// Product id for the annual subscription in App Store Connect: com.kernl.pro.annual (£20 a year).
-// The website cannot complete a purchase. A future iOS shell sets window.KernlNative.purchasePro
-// and window.KernlNative.restorePro. Those should obtain a StoreKit 2 signed transaction and POST
-// it to /api/apple-verify with the signed-in user's access token:
-//   { signedTransaction, transactionId }
-// Replacing window.KERNL_IAP.purchase / .restore has the same effect.
-function kernlIapNote() {
+window.KERNL_IAP = { productId: 'com.kernl.pro.annual' };
+var payMsg = (function () { try { return new URLSearchParams(location.search).get('msg'); } catch (e) { return null; } })();
+if (payMsg) {
   var note = document.getElementById('iap-note');
   note.hidden = false;
-  note.textContent = 'Pro is £20 a year in the KERNL iOS app. This page cannot take payment or restore an App Store purchase.';
+  note.textContent = payMsg;
 }
 function showIapResult(result) {
   if (!result || typeof result.then !== 'function') return;
@@ -81,8 +83,8 @@ function showIapResult(result) {
     res = res || {};
     if (res.ok) {
       note.textContent = res.restored
-        ? 'Purchases restored. Pro is active on this account.'
-        : 'You are on Pro. It renews each year through Apple until you cancel.';
+        ? 'Purchases restored. Your KERNL Pro access is active on this account.'
+        : (res.tier === 'trial' ? 'Your 7-day Pro trial is active.' : 'You are on KERNL Pro.');
       setTimeout(function () { window.location.href = '/app.html'; }, 900);
       return;
     }
@@ -91,24 +93,47 @@ function showIapResult(result) {
   };
   result.then(done, function () { done({ error: 'The App Store could not complete that. Please try again.' }); });
 }
-window.KERNL_IAP = {
-  productId: 'com.kernl.pro.annual',
-  purchase: function () {
-    if (window.KernlNative && typeof window.KernlNative.purchasePro === 'function') return window.KernlNative.purchasePro(window.KERNL_IAP.productId);
-    kernlIapNote();
-  },
-  restore: function () {
-    if (window.KernlNative && typeof window.KernlNative.restorePro === 'function') return window.KernlNative.restorePro();
-    kernlIapNote();
+function paintOffer(introEligible, displayPrice) {
+  var trialLine = document.getElementById('pay-trial-line');
+  var buy = document.getElementById('iap-buy');
+  if (introEligible) {
+    trialLine.textContent = 'Try KERNL Pro free for 7 days, then ' + (displayPrice || '£19.99') + ' a year. Apple applies the introductory offer when you are eligible.';
+    buy.textContent = 'Start 7-day free trial';
+    document.getElementById('pay-h1').textContent = 'Try KERNL Pro free';
+    document.getElementById('pay-lead').textContent = 'Cancel anytime in Settings. During the trial you can open library books; new titles unlock when your paid subscription starts.';
+  } else {
+    trialLine.textContent = 'Subscribe for ' + (displayPrice || '£19.99') + ' a year, billed by Apple. Cancel anytime in Settings.';
+    buy.textContent = 'Subscribe — ' + (displayPrice || '£19.99') + ' a year';
   }
-};
-if (window.KernlNative && typeof window.KernlNative.purchasePro === 'function') {
-  document.getElementById('iap-buy').textContent = 'Subscribe — £20 a year';
-  var standing = document.getElementById('iap-standing');
-  if (standing) standing.textContent = 'Pro is £20 a year, billed by Apple. It renews until you cancel in Settings, then your name, then Subscriptions. The 10 new titles are separate from the 200 library books, and that allowance renews on a rolling 12 months.';
 }
+function kernlIapNote() {
+  document.getElementById('iap-note').hidden = false;
+  document.getElementById('iap-note').textContent = 'Pro is only available in the KERNL iOS app.';
+}
+function bootPaywall() {
+  var native = window.KernlNative && typeof window.KernlNative.purchasePro === 'function';
+  document.getElementById('iap-native').hidden = !native;
+  document.getElementById('iap-web').hidden = native;
+  if (!native) return;
+  paintOffer(true, '£19.99');
+  if (typeof window.KernlNative.storeInfo === 'function') {
+    window.KernlNative.storeInfo().then(function (info) {
+      if (!info || !info.ok) return;
+      paintOffer(!!info.introEligible, info.displayPrice || '£19.99');
+    });
+  }
+}
+window.KERNL_IAP.purchase = function () {
+  if (window.KernlNative && typeof window.KernlNative.purchasePro === 'function') return window.KernlNative.purchasePro(window.KERNL_IAP.productId);
+  kernlIapNote();
+};
+window.KERNL_IAP.restore = function () {
+  if (window.KernlNative && typeof window.KernlNative.restorePro === 'function') return window.KernlNative.restorePro();
+  kernlIapNote();
+};
 document.getElementById('iap-buy').addEventListener('click', function () { showIapResult(window.KERNL_IAP.purchase()); });
 document.getElementById('iap-restore').addEventListener('click', function () { showIapResult(window.KERNL_IAP.restore()); });
+bootPaywall();
 </script>
 <footer class="footer"><div class="wrap"><span>&copy; KERNL &mdash; Read less. Know more.</span><span><a href="/privacy.html">Privacy</a> &nbsp;&middot;&nbsp; <a href="/terms.html">Terms</a></span></div></footer>
 </body>

@@ -120,7 +120,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 });
 const PORTRAIT_THRESHOLD = 10;
 // Mirrors LIMITS and TITLE_CREATION_LIMIT in lib/kernl.js and public/app.js. The server enforces both.
-const LIMITS = { guest: 12, free: 36, pro: 200 };
+const LIMITS = { guest: 0, free: 0, trial: 200, pro: 200 };
 const TITLE_CREATION_LIMIT = 10;
 const { esc, fmtDate, icon, toast } = KUI;
 const $ = id => document.getElementById(id);
@@ -258,10 +258,10 @@ function renderTierCard(profile, quota) {
   const pct = Math.min(100, (used / limit) * 100);
   const reset = profile && profile.downloads_reset ? fmtDate(profile.downloads_reset) : '';
   const color = pct >= 90 ? 'var(--err)' : pct >= 60 ? 'var(--warn)' : 'var(--ok)';
-  const name = tier === 'pro' ? 'Pro' : tier === 'guest' ? 'Guest' : 'Free';
+  const name = tier === 'pro' ? 'Pro' : tier === 'trial' ? 'Pro trial' : tier === 'guest' ? 'Guest' : 'Free';
   let cta = '';
-  if (tier === 'free') cta = '<a class="btn primary" href="/upgrade.html"><span data-icon="star"></span>See Pro</a>';
-  if (tier === 'guest') cta = '<a class="btn primary" href="/login.html#signup">Create free account</a>';
+  if (tier === 'free') cta = '<a class="btn primary" href="/upgrade.html"><span data-icon="star"></span>Start free trial</a>';
+  if (tier === 'guest') cta = '<a class="btn primary" href="/login.html#signup">Sign in</a>';
   let creationsHtml = '';
   if (tier === 'pro') {
     const c = quota && quota.creations;
@@ -274,13 +274,17 @@ function renderTierCard(profile, quota) {
       (usedC == null ? '' : '<div class="bar"><div style="width:' + pctC + '%;background:' + (pctC >= 90 ? 'var(--err)' : pctC >= 60 ? 'var(--warn)' : 'var(--ok)') + '"></div></div>') +
       '<div class="reset">Books you ask KERNL to write, over a rolling 12 months. Opening a book already in the library does not use these.' +
       (left == null ? '' : ' ' + left + ' left.') + '</div></div>';
+  } else if (tier === 'trial') {
+    const exp = profile && profile.apple_expires_at ? fmtDate(profile.apple_expires_at) : '';
+    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">New titles: unlock when your subscription starts after the free trial.' +
+      (exp ? ' Trial ends ' + esc(exp) + '.' : '') + '</p>';
   } else if (tier === 'free') {
-    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">Writing a book that is not in the library yet is part of Pro (' + TITLE_CREATION_LIMIT + ' new titles a year, bought in the iOS app).</p>';
+    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">Start a 7-day free trial of KERNL Pro in the iOS app, then &pound;19.99 a year.</p>';
   }
   $('tier-card').innerHTML =
     '<div class="plan-row"><div><div class="label">Current plan</div><div class="plan-name">' + name +
-    (tier === 'pro' ? ' <span class="badge pro">&pound;20 a year</span>' : '') + '</div></div>' + cta + '</div>' +
-    (tier === 'guest' ? '<p class="muted" style="margin-top:14px;line-height:1.55">You are a guest. A free account keeps your books on every device and raises your allowance from 12 to 36.</p>' : '') +
+    (tier === 'pro' ? ' <span class="badge pro">&pound;19.99 a year</span>' : '') + '</div></div>' + cta + '</div>' +
+    (tier === 'guest' ? '<p class="muted" style="margin-top:14px;line-height:1.55">You are browsing as a guest. Demo books are free; sign in to start a KERNL Pro trial in the iOS app.</p>' : '') +
     '<div class="usage"><div class="usage-top"><span>' + (tier === 'guest' ? 'Free books' : 'Library books') + '</span><b>' + used + ' of ' + limit + '</b></div>' +
     '<div class="bar"><div style="width:' + pct + '%;background:' + color + '"></div></div>' +
     (reset ? '<div class="reset">Resets on ' + esc(reset) + '</div>' : '') + '</div>' +

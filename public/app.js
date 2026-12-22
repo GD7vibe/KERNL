@@ -5,8 +5,9 @@
 const AMAZON_TAG = 'gd7vibe-21';
 const SUPABASE_URL = 'https://peebgzfufyklxzdfnesc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlZWJnemZ1ZnlrbHh6ZGZuZXNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxMjIwNDEsImV4cCI6MjA5MDY5ODA0MX0.TXg5ztQsoGvE5j49GRRtaNdTIVM2jS1-LmMNzu7YA5g';
-// guest = anonymous visitor (no email). Mirrors LIMITS in lib/kernl.js; the server is what enforces it.
-const LIMITS = { guest: 12, free: 36, pro: 200 };
+// Mirrors LIMITS in lib/kernl.js; the server is what enforces it.
+const LIMITS = { guest: 0, free: 0, trial: 200, pro: 200 };
+const PRO_PRICE_LABEL = '£19.99 a year';
 // Pro new catalogue titles per rolling 12 months. Separate from LIMITS. Mirrors lib/kernl.js and account.html.
 const TITLE_CREATION_LIMIT = 10;
 const CATEGORIES = [
@@ -61,6 +62,13 @@ function isBookId(v) {
   return /^\d{1,12}$/.test(s) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 }
 function isPro() { return tier() === 'pro'; }
+function isTrial() { return tier() === 'trial'; }
+function hasLibraryAccess() { const t = tier(); return t === 'pro' || t === 'trial'; }
+function isNativeApp() { return !!(window.KernlNative && window.KernlNative.isKernlApp); }
+function openProOffer(message) {
+  const params = message ? '?msg=' + encodeURIComponent(message) : '';
+  window.location.href = '/upgrade.html' + params;
+}
 function creationsLeft() {
   return _creationQuota && typeof _creationQuota.remaining === 'number' ? _creationQuota.remaining : null;
 }
@@ -227,19 +235,26 @@ function renderUser() {
   const guest = !!_currentUser.is_anonymous;
   const t = tier();
   const used = (_userProfile && _userProfile.downloads_used) || 0;
-  const limit = LIMITS[t] || LIMITS.free;
-  const remaining = Math.max(0, limit - used);
-  const pct = Math.min(100, (used / limit) * 100);
+  const limit = LIMITS[t] ?? LIMITS.free;
+  const remaining = hasLibraryAccess() ? Math.max(0, limit - used) : 0;
+  const pct = limit ? Math.min(100, (used / limit) * 100) : 0;
 
-  // Pro-only buttons
+  // Pro-only buttons (audio share / generate — paid Pro, not intro trial)
   document.querySelectorAll('.pro-audio').forEach(b => { b.hidden = !isPro(); });
 
   // Usage card
   $('meter').hidden = false;
-  $('meter-label').textContent = remaining <= 0 ? (guest ? 'Free books used' : 'Summaries used') : (guest ? 'Free books left' : 'Summaries left');
-  $('meter-num').textContent = String(remaining);
-  $('meter-of').textContent = 'of ' + limit;
-  $('meter-fill').style.width = (100 - pct) + '%';
+  if (!hasLibraryAccess()) {
+    $('meter-label').textContent = guest ? 'Demo reading' : 'KERNL Pro';
+    $('meter-num').textContent = guest ? '1' : '—';
+    $('meter-of').textContent = guest ? 'demo book' : 'Start free trial';
+    $('meter-fill').style.width = '0%';
+  } else {
+    $('meter-label').textContent = isTrial() ? 'Trial books left' : 'Library books left';
+    $('meter-num').textContent = String(remaining);
+    $('meter-of').textContent = 'of ' + limit;
+    $('meter-fill').style.width = (100 - pct) + '%';
+  }
   $('pro-add-wrap').hidden = !isPro();
   const leftEl = $('pro-add-left');
   if (leftEl) {
@@ -257,12 +272,18 @@ function renderUser() {
 
   // Limit note (the library allowance, not the new-title cap)
   const note = $('limit-note');
-  if (remaining <= 0) {
+  if (!hasLibraryAccess()) {
     note.innerHTML = guest
-      ? 'You have used your ' + limit + ' free books. <a href="/login.html#signup"><b>Create a free account</b></a> to keep your library and get ' + LIMITS.free + ' books, or <a href="/upgrade.html"><b>see Pro</b></a> (£20 a year in the iOS app).'
-      : t === 'pro'
-        ? 'You have reached your ' + limit + ' library books for this year.'
-        : 'You have used all ' + limit + ' of your summaries. <a href="/upgrade.html"><b>See Pro</b></a> for ' + LIMITS.pro + ' library books and ' + TITLE_CREATION_LIMIT + ' new titles a year (£20 in the iOS app).';
+      ? 'Read the <b>Meditations</b> demo free. <a href="/login.html#signup"><b>Sign in</b></a> to start your 7-day KERNL Pro trial in the iOS app, then ' + PRO_PRICE_LABEL + '.'
+      : '<a href="/upgrade.html"><b>Start your 7-day free trial</b></a> of KERNL Pro in the iOS app, then ' + PRO_PRICE_LABEL + '. Cancel anytime in Settings.';
+    note.hidden = false;
+  } else if (remaining <= 0) {
+    note.innerHTML = isTrial()
+      ? 'You have used all ' + limit + ' trial library books. <a href="/upgrade.html"><b>Subscribe</b></a> to keep reading when the trial ends.'
+      : 'You have reached your ' + limit + ' library books for this year.';
+    note.hidden = false;
+  } else if (isTrial()) {
+    note.innerHTML = 'Pro trial: up to ' + limit + ' library books. <b>New titles unlock when your subscription starts</b> after the free week.';
     note.hidden = false;
   } else {
     note.hidden = true;
@@ -271,12 +292,14 @@ function renderUser() {
   // Account menu
   $('menu-who').textContent = guest ? 'Guest' : (_currentUser.email || 'Signed in');
   const badge = $('menu-tier');
-  badge.textContent = t === 'pro' ? 'Pro' : guest ? 'Guest' : 'Free';
-  badge.className = 'badge ' + (t === 'pro' ? 'pro' : 'muted');
-  $('menu-usage').textContent = used + ' / ' + limit + (isPro() && creationsLeft() != null ? ' books · ' + creationsLeft() + ' new titles left' : ' used');
+  badge.textContent = t === 'pro' ? 'Pro' : isTrial() ? 'Pro trial' : guest ? 'Guest' : 'Free';
+  badge.className = 'badge ' + (t === 'pro' || isTrial() ? 'pro' : 'muted');
+  $('menu-usage').textContent = hasLibraryAccess()
+    ? (used + ' / ' + limit + (isPro() && creationsLeft() != null ? ' books · ' + creationsLeft() + ' new titles left' : ' used'))
+  : (guest ? 'Demo only' : 'Not subscribed');
   $('menu-signup').hidden = !guest;
   $('menu-signin').hidden = !guest;
-  $('menu-upgrade').hidden = !(t === 'free');
+  $('menu-upgrade').hidden = hasLibraryAccess();
   $('menu-signout').hidden = guest;
 }
 
@@ -542,6 +565,12 @@ async function openSummary(title, author, opts) {
     const res = await fetch('/api/summarise', { method: 'POST', headers: await apiHeaders(), body: JSON.stringify(req) });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
+      if (d.code === 'subscription_required' || d.code === 'trial_no_create' || d.code === 'pro_required') {
+        setBusy('');
+        _opening = false;
+        openProOffer(d.error);
+        return;
+      }
       if (d.code === 'limit' || d.code === 'ip_limit' || d.code === 'creation_limit') refreshProfile();
       throw new Error(d.error || 'Something went wrong (' + res.status + '). Please try again.');
     }
@@ -879,7 +908,8 @@ async function checkAudioAvailability() {
   if (!currentSummary) return;
   const mine = currentSummary.title;
   const stillHere = () => currentSummary && currentSummary.title === mine;
-  const pro = isPro();
+  const canListen = hasLibraryAccess();
+  const canMakeAudio = isPro();
   let cached = false;
   try {
     const res = await fetch('/api/tts', { method: 'POST', headers: await apiHeaders(), body: JSON.stringify({ voice: 'female', title: currentSummary.title, author: currentSummary.author, checkOnly: true }) });
@@ -887,7 +917,8 @@ async function checkAudioAvailability() {
   } catch (e) { console.warn('Audio check failed:', e.message); }
   if (!stillHere()) return;
   if (cached) { setAudioState('cached'); setSub('Press play to listen'); return; }
-  if (!pro) { setAudioState('audio-prep'); setSub('Audio for this book is a Pro feature'); return; }
+  if (!canListen) { setAudioState('audio-prep'); setSub('Subscribe to KERNL Pro to listen'); return; }
+  if (!canMakeAudio) { setAudioState('audio-prep'); setSub(isTrial() ? 'Audio is made after your paid subscription starts' : 'Audio for new books is a Pro feature'); return; }
 
   // Pro: make the audio now. The request that makes it can take minutes and phones often drop or freeze a
   // connection that long, so readiness is never taken from that request alone: the page also asks the quick
@@ -1115,7 +1146,8 @@ async function startTTS() {
     const cachedUrl = await checkAudioCache();
     if (!alive()) return;
     if (cachedUrl) { setAudioState('cached'); playSingleAudio(cachedUrl, null); return; }
-    if (!isPro()) { _starting = false; setAudioState('audio-prep'); setPlayerState(false, 'Audio for this book is a Pro feature'); return; }
+    if (!hasLibraryAccess()) { _starting = false; setAudioState('audio-prep'); setPlayerState(false, 'Subscribe to KERNL Pro to listen'); return; }
+    if (!isPro()) { _starting = false; setAudioState('audio-prep'); setPlayerState(false, isTrial() ? 'Audio is made after your paid subscription starts' : 'Audio for this book is a Pro feature'); return; }
 
     if (isSafari()) {
       // Safari can't play the live stream: wait for the file to be built, then play it.

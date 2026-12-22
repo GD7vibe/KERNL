@@ -360,6 +360,8 @@ final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptM
             return await StoreCoordinator.shared.purchase(productId: productId)
         case "restore":
             return await StoreCoordinator.shared.restore()
+        case "storeInfo":
+            return await StoreCoordinator.shared.storeInfo()
         case "appleSignIn":
             return await AppleSignInCoordinator.shared.signIn(from: window ?? webView?.window)
         default:

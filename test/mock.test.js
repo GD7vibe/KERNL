@@ -12,9 +12,10 @@ const db = {
     { id: 2, title: 'Dune', author: 'Frank Herbert', lookup_key: 'dune||frank herbert||nospoilers', plain: SPICE, html: '<p>spice</p>', words: '[]' }
   ],
   user_library: [], profiles: [
-    { id: 'u1', tier: 'free', downloads_used: 0 }, { id: 'u2', tier: 'free', downloads_used: 36 }, { id: 'u3', tier: 'pro', downloads_used: 0 },
+    { id: 'u1', tier: 'free', downloads_used: 0 }, { id: 'u2', tier: 'free', downloads_used: 3 }, { id: 'u3', tier: 'pro', downloads_used: 0 },
     { id: 'u6', tier: 'pro', downloads_used: 200 }, { id: 'u7', tier: 'free', downloads_used: 0 }, { id: 'u8', tier: 'pro', downloads_used: 0 },
-    { id: 'u9', tier: 'free', downloads_used: 3 }, { id: 'u10', tier: 'pro', downloads_used: 0 }, { id: 'u11', tier: 'free', downloads_used: 0 }
+    { id: 'u9', tier: 'free', downloads_used: 3 }, { id: 'u10', tier: 'pro', downloads_used: 0 }, { id: 'u11', tier: 'free', downloads_used: 0 },
+    { id: 'u12', tier: 'trial', downloads_used: 0 }
   ],
   audio_meta: [], storage: new Set(), sync_errors: [], title_creations: [], apple_notifications: [], _seq: 1000, xai: 0, emails: 0
 };
@@ -22,7 +23,8 @@ const users = {
   tokA: { id: 'u1', email: 'a@x.com' }, tokB: { id: 'u2', email: 'b@x.com' }, tokP: { id: 'u3', email: 'p@x.com' },
   tokG: { id: 'u4', is_anonymous: true }, tokH: { id: 'u5', is_anonymous: true },
   tokQ: { id: 'u6', email: 'q@x.com' }, tokS: { id: 'u7', email: 's@x.com' }, tokR: { id: 'u8', email: 'r@x.com' },
-  tokD: { id: 'u9', email: 'd@x.com' }, tokHand: { id: 'u10', email: 'h@x.com' }, tokSteal: { id: 'u11', email: 't@x.com' }
+  tokD: { id: 'u9', email: 'd@x.com' }, tokHand: { id: 'u10', email: 'h@x.com' }, tokSteal: { id: 'u11', email: 't@x.com' },
+  tokTrial: { id: 'u12', email: 'trial@x.com' }
 };
 const J = (o, st = 200) => ({ ok: st < 300, status: st, text: async () => JSON.stringify(o), json: async () => o, arrayBuffer: async () => Buffer.from('mp3data').buffer });
 
@@ -132,14 +134,19 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
   assert.strictEqual(r.code, 401); assert.strictEqual(r.body.code, 'auth_required'); console.log('ok anon non-guest blocked');
 
   r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokA' });
-  assert.strictEqual(r.code, 200); assert.strictEqual(r.body.quota.used, 1);
-  assert.strictEqual(db.user_library.length, 1); assert.strictEqual(db.profiles[0].downloads_used, 1); console.log('ok signed-in read charges 1');
+  assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'subscription_required'); console.log('ok signed-in free user needs Pro to read');
 
-  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokA' });
+  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokP' });
+  assert.strictEqual(r.code, 200); assert.strictEqual(r.body.quota.used, 1);
+  assert.strictEqual(db.user_library.length, 1); assert.strictEqual(db.profiles.find(p => p.id === 'u3').downloads_used, 1); console.log('ok Pro read charges 1');
+
+  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokP' });
   assert.strictEqual(r.body.quota.used, 1); assert.strictEqual(db.user_library.length, 1); console.log('ok re-open is free');
 
-  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokB' });
-  assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'limit'); console.log('ok limit enforced');
+  db.profiles.find(p => p.id === 'u6').downloads_used = 200;
+  for (let i = 0; i < 200; i++) db.user_library.push({ user_id: 'u6', summary_id: 2000 + i });
+  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokQ' });
+  assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'limit'); console.log('ok Pro library limit enforced');
 
   r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: SERVICE });
   assert.strictEqual(r.code, 200); console.log('ok admin bypass');
@@ -158,11 +165,15 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
 
   // guests (anonymous sessions): any book, 12 max, no generation, no kindle
   r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokG' });
-  assert.strictEqual(r.code, 200); assert.strictEqual(r.body.quota.tier, 'guest'); assert.strictEqual(r.body.quota.limit, 12); assert.strictEqual(r.body.quota.used, 1);
-  console.log('ok guest can open ANY library book, counted 1/12');
-  for (let i = 0; i < 12; i++) db.user_library.push({ user_id: 'u5', summary_id: 1000 + i });
-  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokH' });
-  assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'limit'); console.log('ok guest stopped at 12');
+  assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'subscription_required'); console.log('ok guest cannot open non-demo books');
+
+  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokTrial' });
+  assert.strictEqual(r.code, 200); assert.strictEqual(r.body.quota.tier, 'trial'); assert.strictEqual(r.body.quota.limit, 200); console.log('ok trial opens library books');
+  r = await call(sum, { body: { title: 'TrialBlockedBook', author: 'Nobody', generate: true }, token: 'tokTrial' });
+  assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'trial_no_create'); console.log('ok trial cannot commission new titles');
+  db.user_library.push({ user_id: 'u9', summary_id: 2 });
+  r = await call(gs, { method: 'GET', query: { title: 'Dune', author: 'Frank Herbert' }, token: 'tokD' });
+  assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'subscription_required'); console.log('ok lapsed free cannot read owned non-demo books');
   r = await call(sum, { body: { title: 'Unknown Book', author: 'Nobody', generate: true }, token: 'tokG' });
   assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'signup_required'); console.log('ok guest cannot generate new summaries');
   r = await call(kindle, { body: { title: 'Dune', author: 'Frank Herbert', kindleEmail: 'me@kindle.com' }, token: 'tokG' });
@@ -297,26 +308,26 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     const prog = require('../api/progress');
     const get = (token, id) => call(prog, { method: 'GET', query: { id: String(id) }, token });
     const post = (token, body) => call(prog, { method: 'POST', body, token });
-    const lib = db.user_library.find(x => x.user_id === 'u1' && x.summary_id === 2);
-    assert.ok(lib, 'u1 should own Dune from the earlier test');
+    const lib = db.user_library.find(x => x.user_id === 'u3' && x.summary_id === 2);
+    assert.ok(lib, 'Pro user should own Dune from the earlier test');
     r = await get(null, 2); assert.strictEqual(r.code, 401);
     r = await get('tokG', 2); assert.strictEqual(r.code, 403); assert.strictEqual(r.body.code, 'signup_required');
     console.log('ok progress: anonymous refused, guests nudged to sign up');
-    r = await get('tokA', 2); assert.deepStrictEqual(r.body, { pos: 0, dur: null, pct: 0, listens: 0, finished: false });
-    r = await post('tokA', { id: 2, pos: 120, dur: 600 }); assert.strictEqual(r.code, 200); assert.strictEqual(r.body.pct, 20);
-    r = await post('tokA', { id: 2, pos: 60, dur: 600 });                       // jumped back: furthest point kept
-    r = await get('tokA', 2); assert.strictEqual(r.body.pos, 60); assert.strictEqual(r.body.pct, 20); assert.strictEqual(r.body.finished, false);
+    r = await get('tokP', 2); assert.deepStrictEqual(r.body, { pos: 0, dur: null, pct: 0, listens: 0, finished: false });
+    r = await post('tokP', { id: 2, pos: 120, dur: 600 }); assert.strictEqual(r.code, 200); assert.strictEqual(r.body.pct, 20);
+    r = await post('tokP', { id: 2, pos: 60, dur: 600 });                       // jumped back: furthest point kept
+    r = await get('tokP', 2); assert.strictEqual(r.body.pos, 60); assert.strictEqual(r.body.pct, 20); assert.strictEqual(r.body.finished, false);
     console.log('ok progress: position saved, furthest point kept');
-    r = await post('tokA', { id: 2, pos: 590, dur: 600, done: true });
-    r = await get('tokA', 2); assert.strictEqual(r.body.listens, 1); assert.strictEqual(r.body.finished, true); assert.strictEqual(r.body.pos, 0); assert.strictEqual(r.body.pct, 100);
-    r = await post('tokA', { id: 2, pos: 595, dur: 600, done: true });
-    r = await get('tokA', 2); assert.strictEqual(r.body.listens, 2);
+    r = await post('tokP', { id: 2, pos: 590, dur: 600, done: true });
+    r = await get('tokP', 2); assert.strictEqual(r.body.listens, 1); assert.strictEqual(r.body.finished, true); assert.strictEqual(r.body.pos, 0); assert.strictEqual(r.body.pct, 100);
+    r = await post('tokP', { id: 2, pos: 595, dur: 600, done: true });
+    r = await get('tokP', 2); assert.strictEqual(r.body.listens, 2);
     console.log('ok progress: finishing counts a listen and restarts from the beginning next time');
-    r = await post('tokA', { id: 1, pos: 10, dur: 600 }); assert.strictEqual(r.code, 404);          // not in their library
-    r = await post('tokA', { id: '2; drop', pos: 10, dur: 600 }); assert.strictEqual(r.code, 400);
-    r = await post('tokA', { id: 2, pos: -5, dur: 600 }); assert.strictEqual(r.code, 400);
+    r = await post('tokP', { id: 1, pos: 10, dur: 600 }); assert.strictEqual(r.code, 404);          // not in their library
+    r = await post('tokP', { id: '2; drop', pos: 10, dur: 600 }); assert.strictEqual(r.code, 400);
+    r = await post('tokP', { id: 2, pos: -5, dur: 600 }); assert.strictEqual(r.code, 400);
     r = await post('tokB', { id: 2, pos: 10, dur: 600 }); assert.notStrictEqual(r.code, 200);       // someone else's book
-    r = await get('tokA', 2); assert.strictEqual(r.body.listens, 2);
+    r = await get('tokP', 2); assert.strictEqual(r.body.listens, 2);
     console.log('ok progress: only your own library books, bad input refused');
     const uid = '233a9309-e125-41e6-af7e-ce4826d24d0a';
     db.user_library.push({ user_id: 'u1', summary_id: uid, listen_pct: 0, listens: 0 });
@@ -359,7 +370,11 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     const accSrc = fs.readFileSync(__dirname + '/../public/account.html', 'utf8');
     assert.ok(appSrc.includes('const TITLE_CREATION_LIMIT = 10'));
     assert.ok(accSrc.includes('const TITLE_CREATION_LIMIT = 10'));
+    assert.ok(appSrc.includes('trial: 200') && accSrc.includes('trial: 200'));
     assert.ok(appSrc.includes('pro: 200') && accSrc.includes('pro: 200'));
+    assert.strictEqual(K.LIMITS.guest, 0);
+    assert.strictEqual(K.LIMITS.free, 0);
+    assert.strictEqual(K.LIMITS.trial, 200);
     const sinceOf = () => K.creationWindowStart().toISOString();
     const inWindow = id => db.title_creations.filter(x => x.user_id === id && String(x.created_at) >= sinceOf());
     const pro = db.profiles.find(p => p.id === 'u8');
@@ -455,8 +470,11 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     assert.strictEqual(r.body.creations.remaining, 0);
     r = await call(quotaApi, { method: 'GET', token: 'tokA' });
     assert.strictEqual(r.body.creations.limit, 0);
-    assert.strictEqual(r.body.library.limit, 36);
-    console.log('ok quota reports the library allowance and the new-title cap separately');
+    assert.strictEqual(r.body.library.limit, 0);
+    r = await call(quotaApi, { method: 'GET', token: 'tokTrial' });
+    assert.strictEqual(r.body.library.limit, 200);
+    assert.strictEqual(r.body.creations.locked, true);
+    console.log('ok quota reports trial library and locked new titles');
     db.anthropicStream = false;
   }
 
@@ -473,8 +491,8 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     assert.strictEqual(A.APPLE_PRODUCT_ID, 'com.kernl.pro.annual');
     const up = fs.readFileSync(__dirname + '/../public/upgrade.html', 'utf8');
     assert.ok(up.includes('com.kernl.pro.annual'));
-    assert.ok(up.includes('iOS app'));
-    assert.ok(up.includes('cannot take payment'));
+    assert.ok(up.includes('App Store'));
+    assert.ok(up.includes('free trial'));
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kernl-apple-'));
     const run = args => execFileSync('openssl', args, { cwd: dir, stdio: 'pipe' });
@@ -572,6 +590,15 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     assert.strictEqual(r.code, 409); assert.strictEqual(r.body.code, 'subscription_in_use');
     assert.strictEqual(db.profiles.find(p => p.id === 'u11').tier, 'free');
     console.log('ok the same App Store subscription cannot be claimed by a second account');
+
+    const trialIntro = txJws({
+      transactionId: '2000000000000011', originalTransactionId: '2000000000000011',
+      expiresDate: Date.now() + 7 * 86400000, offerType: 1, offerDiscountType: 'FREE_TRIAL', price: 0
+    });
+    db.appleTx['2000000000000011'] = trialIntro;
+    r = await call(verify, { body: { transactionId: '2000000000000011' }, token: 'tokSteal' });
+    assert.strictEqual(r.code, 200); assert.strictEqual(r.body.tier, 'trial'); assert.strictEqual(db.profiles.find(p => p.id === 'u11').tier, 'trial');
+    console.log('ok an introductory offer sets trial, not pro');
 
     const expired = txJws({ transactionId: '2000000000000001', originalTransactionId: '2000000000000001', expiresDate: Date.now() - 1000 });
     db.appleTx['2000000000000001'] = expired;

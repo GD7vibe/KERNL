@@ -348,10 +348,13 @@ module.exports = async (req, res) => {
   // Generating costs money, so it needs a signed-in Pro member with allowance left.
   if (!ctx) return res.status(401).json({ code: 'auth_required', error: 'Please sign in to generate a new summary.' });
   if (ctx.tier === 'guest') {
-    return res.status(403).json({ code: 'signup_required', error: 'That book is not in the library yet. Create a free account to request new summaries.' });
+    return res.status(403).json({ code: 'signup_required', error: 'Sign in to start your 7-day free trial of KERNL Pro. New titles unlock with a paid subscription.' });
   }
-  if (!K.canGenerateAudio(ctx)) {   // Pro or admin only
-    return res.status(403).json({ code: 'pro_required', error: 'Writing new summaries is a Pro feature.' });
+  if (ctx.tier === 'trial') {
+    return res.status(403).json({ code: 'trial_no_create', error: K.TRIAL_CREATE_MSG });
+  }
+  if (!K.canCommissionTitles(ctx)) {
+    return res.status(403).json({ code: 'pro_required', error: 'Writing new summaries unlocks with a paid KERNL Pro subscription.' });
   }
 
   // Library allowance (downloads_used / LIMITS) stays as it is. The new-title cap is a second check.
@@ -361,9 +364,9 @@ module.exports = async (req, res) => {
     const limit = K.limitFor(ctx.tier);
     const used = profile ? (profile.downloads_used || 0) : 0;
     if (used >= limit) {
-      return res.status(403).json({ code: 'limit', error: 'You have used all ' + limit + ' of your summaries.', quota: { used, limit, tier: ctx.tier } });
+      return res.status(403).json({ code: 'limit', error: 'You have used all ' + limit + ' of your library books.', quota: { used, limit, tier: ctx.tier } });
     }
-    reservation = await K.reserveTitleCreation(ctx.user.id, { title, author, lookupKey: makeKey(title, author) });
+    reservation = await K.reserveTitleCreation(ctx, { title, author, lookupKey: makeKey(title, author) });
     if (!reservation.ok) return K.fail(res, reservation);
     if (K.rateLimited('gensum:' + ctx.user.id, 10, 60 * 60 * 1000)) {
       await K.releaseTitleCreation(reservation.id);
