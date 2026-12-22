@@ -746,5 +746,14 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     console.log('ok home keeps genre grid height: meter CTA, short limit-note only');
   }
 
+  {
+    const fs = require('fs');
+    const home = fs.readFileSync(require('path').join(__dirname, '../public/app.html'), 'utf8');
+    assert.ok(home.includes('container-type:size') && home.includes('container-name:gtile'), 'genre tiles are size containers');
+    assert.ok(/\.gcard \.nm\{[^}]*cqmin/.test(home), 'genre title scales with tile');
+    assert.ok(/\.gcard \.art\{[^}]*42cqh/.test(home), 'genre icon scales with tile height');
+    console.log('ok genre tiles scale icon and text with container queries');
+  }
+
   console.log('\nALL PASSED');
 })().catch(e => { console.error('FAIL', e); process.exit(1); });
