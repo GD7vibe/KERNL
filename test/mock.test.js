@@ -749,10 +749,11 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
   {
     const fs = require('fs');
     const home = fs.readFileSync(require('path').join(__dirname, '../public/app.html'), 'utf8');
-    assert.ok(home.includes('container-type:size') && home.includes('container-name:gtile'), 'genre tiles are size containers');
-    assert.ok(/\.gcard \.nm\{[^}]*cqmin/.test(home), 'genre title scales with tile');
-    assert.ok(/\.gcard \.art\{[^}]*42cqh/.test(home), 'genre icon scales with tile height');
-    console.log('ok genre tiles scale icon and text with container queries');
+    const appjs = fs.readFileSync(require('path').join(__dirname, '../public/app.js'), 'utf8');
+    assert.ok(!home.includes('container-type:size'), 'genre tiles avoid container queries for WKWebView');
+    assert.ok(home.includes('flex-direction:column') && /\.gcard \.art\{[^}]*16vw/.test(home), 'genre tiles use flex + vw/dvh');
+    assert.ok(appjs.includes("'<span class=\"meta\"><span class=\"nm\">'"), 'genre title before count in tile');
+    console.log('ok genre tiles use WKWebView-safe flex sizing');
   }
 
   console.log('\nALL PASSED');
