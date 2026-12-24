@@ -495,6 +495,9 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     assert.ok(up.includes('free trial'));
     assert.ok(up.includes('Why KERNL Pro') || up.includes('Why KERNL'));
     assert.ok(up.includes('pro-promo.mp4'));
+    const media = path.join(__dirname, '../public/media');
+    assert.ok(fs.existsSync(path.join(media, 'pro-promo.mp4')), 'pro promo video committed');
+    assert.ok(fs.existsSync(path.join(media, 'pro-promo-poster.png')), 'pro promo poster committed');
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kernl-apple-'));
     const run = args => execFileSync('openssl', args, { cwd: dir, stdio: 'pipe' });
