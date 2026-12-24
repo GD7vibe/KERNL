@@ -153,12 +153,19 @@
     try { localStorage.setItem('kernl_dark', dark ? '1' : '0'); } catch (e) {}
     paintToggles();
   }
+  function hidePreviewChrome() {
+    document.querySelectorAll('vercel-live-feedback, iframe[src*="vercel.live"]').forEach(function (el) { el.remove(); });
+  }
+  hidePreviewChrome();
+  new MutationObserver(hidePreviewChrome).observe(document.documentElement, { childList: true, subtree: true });
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) { b.addEventListener('click', toggleTheme); });
     paintToggles();
+    hidePreviewChrome();
     // Fill any <span data-icon="name"> placeholders so pages can use icons in plain markup.
     document.querySelectorAll('[data-icon]').forEach(function (el) { el.innerHTML = icon(el.getAttribute('data-icon')); el.style.display = 'inline-flex'; });
   });
 
-  window.KUI = { esc: esc, icon: icon, fmtDate: fmtDate, coverStyle: coverStyle, toast: toast, modal: modal, confirm: confirmDialog, popover: popover, toggleTheme: toggleTheme, isDark: isDark };
+  window.KUI = { esc: esc, icon: icon, fmtDate: fmtDate, coverStyle: coverStyle, toast: toast, modal: modal, confirm: confirmDialog, popover: popover, toggleTheme: toggleTheme, isDark: isDark, hidePreviewChrome: hidePreviewChrome };
 })();

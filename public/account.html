@@ -60,6 +60,14 @@ details.fold>.inner{margin-top:14px}
 .lib-sec .ct{font-size:.82rem;font-weight:600;color:var(--text-3);margin-left:8px}
 .empty{text-align:center;padding:30px 16px;color:var(--text-2)}
 .loadingline{display:flex;align-items:center;gap:10px;color:var(--text-2);padding:6px 0}
+.delete-fold{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
+.delete-fold>summary{list-style:none;cursor:pointer;font-size:.88rem;font-weight:600;color:var(--text-3);padding:4px 0}
+.delete-fold>summary::-webkit-details-marker{display:none}
+.delete-fold>summary:hover,.delete-fold>summary:focus-visible{color:var(--text-2)}
+.delete-fold>.inner{margin-top:12px;max-width:36rem}
+.delete-fold .muted{font-size:.86rem;line-height:1.55}
+.delete-fold .delete-act{margin-top:14px}
+@media(min-width:620px){.delete-fold{margin-top:32px;padding-top:22px}}
 </style>
 </head>
 <body>
@@ -79,11 +87,6 @@ details.fold>.inner{margin-top:14px}
   <p class="sub" id="who-sub"></p>
   <div class="stack">
     <div class="card pad" id="tier-card"><div class="loadingline"><div class="spinner"></div>Loading&hellip;</div></div>
-    <div class="card pad" id="delete-card" hidden>
-      <div class="sec-h">Delete account</div>
-      <p class="muted" style="line-height:1.55">This permanently deletes your KERNL account, library and reading portrait. It cannot be undone. If you subscribed to Pro in the iOS app, cancel that subscription in Settings, then Apple ID, then Subscriptions as well, or Apple will keep charging you.</p>
-      <div style="margin-top:14px"><button class="btn danger" id="delete-account" type="button">Delete my account</button></div>
-    </div>
     <details class="card pad fold" id="portrait-card" hidden>
       <summary><span class="grow">Your reading portrait</span><span data-icon="chevron"></span></summary>
       <div class="inner" id="portrait-body"></div>
@@ -97,6 +100,13 @@ details.fold>.inner{margin-top:14px}
       <div id="library-container"><div class="loadingline"><div class="spinner"></div>Loading your books&hellip;</div></div>
     </div>
   </div>
+  <details class="delete-fold" id="delete-card" hidden>
+    <summary>Delete account</summary>
+    <div class="inner">
+      <p class="muted">This permanently deletes your KERNL account, library and reading portrait. It cannot be undone. If you subscribed to Pro in the iOS app, cancel that subscription in Settings, then Apple ID, then Subscriptions as well, or Apple will keep charging you.</p>
+      <div class="delete-act"><button class="btn sm ghost danger" id="delete-account" type="button">Delete my account</button></div>
+    </div>
+  </details>
   <div style="height:38vh" aria-hidden="true"></div>
 </main>
 
@@ -110,7 +120,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 });
 const PORTRAIT_THRESHOLD = 10;
 // Mirrors LIMITS and TITLE_CREATION_LIMIT in lib/kernl.js and public/app.js. The server enforces both.
-const LIMITS = { guest: 12, free: 36, pro: 200 };
+const LIMITS = { guest: 0, free: 0, trial: 200, pro: 200 };
 const TITLE_CREATION_LIMIT = 10;
 const { esc, fmtDate, icon, toast } = KUI;
 const $ = id => document.getElementById(id);
@@ -146,7 +156,9 @@ function rowHtml(title, author, synopsis, key, idx, removable, it) {
   const L = listenOf(it);
   const heard = L ? ' heard' + (L.done ? ' done' : '') : '';
   const style = '--g:' + g.bg + (L ? ';--heard:' + L.pct + '%;--wash:' + washOf(g.bg, L.done) : '');
-  return '<div class="brow-wrap"><button class="brow' + heard + '" type="button" data-i="' + idx + '" style="' + style + '"><div class="hd"><span class="tile">' + SCENES.svg(key, { slice: true }) + '</span><span class="tx"><div class="tt">' + esc(title) + '</div><div class="au">' + esc(author || '') + '</div>' + progHtml(it) + '</span></div>' +
+  const titled = String(title || '').replace(/([A-Z][a-z]{4,})by(?=\s*[A-Z])/g, '$1 by ');
+  const named = String(author || '').replace(/([A-Z][a-z]{4,})by(?=\s*[A-Z])/g, '$1 by ');
+  return '<div class="brow-wrap"><button class="brow' + heard + '" type="button" data-i="' + idx + '" style="' + style + '"><div class="hd"><span class="tile">' + SCENES.svg(key, { slice: true }) + '</span><div class="tx"><div class="tt">' + esc(titled) + '</div><div class="au">' + esc(named) + '</div>' + progHtml(it) + '</div></div>' +
     '<div class="syn"><div><p>' + esc(synopsis || '') + '</p></div></div></button>' +
     (removable ? '<button class="rm" type="button" data-rm="' + idx + '" aria-label="Remove ' + esc(title) + '">' + icon('x') + '</button>' : '') + '</div>';
 }
@@ -246,10 +258,10 @@ function renderTierCard(profile, quota) {
   const pct = Math.min(100, (used / limit) * 100);
   const reset = profile && profile.downloads_reset ? fmtDate(profile.downloads_reset) : '';
   const color = pct >= 90 ? 'var(--err)' : pct >= 60 ? 'var(--warn)' : 'var(--ok)';
-  const name = tier === 'pro' ? 'Pro' : tier === 'guest' ? 'Guest' : 'Free';
+  const name = tier === 'pro' ? 'Pro' : tier === 'trial' ? 'Pro trial' : tier === 'guest' ? 'Guest' : 'Free';
   let cta = '';
-  if (tier === 'free') cta = '<a class="btn primary" href="/upgrade.html"><span data-icon="star"></span>See Pro</a>';
-  if (tier === 'guest') cta = '<a class="btn primary" href="/login.html#signup">Create free account</a>';
+  if (tier === 'free') cta = '<a class="btn primary" href="/upgrade.html"><span data-icon="star"></span>Start free trial</a>';
+  if (tier === 'guest') cta = '<a class="btn primary" href="/login.html#signup">Sign in</a>';
   let creationsHtml = '';
   if (tier === 'pro') {
     const c = quota && quota.creations;
@@ -262,13 +274,17 @@ function renderTierCard(profile, quota) {
       (usedC == null ? '' : '<div class="bar"><div style="width:' + pctC + '%;background:' + (pctC >= 90 ? 'var(--err)' : pctC >= 60 ? 'var(--warn)' : 'var(--ok)') + '"></div></div>') +
       '<div class="reset">Books you ask KERNL to write, over a rolling 12 months. Opening a book already in the library does not use these.' +
       (left == null ? '' : ' ' + left + ' left.') + '</div></div>';
+  } else if (tier === 'trial') {
+    const exp = profile && profile.apple_expires_at ? fmtDate(profile.apple_expires_at) : '';
+    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">Up to ' + limit + ' library books during your trial. New titles unlock when your subscription starts after the free trial.' +
+      (exp ? ' Trial ends ' + esc(exp) + '.' : '') + '</p>';
   } else if (tier === 'free') {
-    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">Writing a book that is not in the library yet is part of Pro (' + TITLE_CREATION_LIMIT + ' new titles a year, bought in the iOS app).</p>';
+    creationsHtml = '<p class="muted" style="margin-top:14px;line-height:1.55">Start a 7-day free trial of KERNL Pro in the iOS app, then &pound;19.99 a year.</p>';
   }
   $('tier-card').innerHTML =
     '<div class="plan-row"><div><div class="label">Current plan</div><div class="plan-name">' + name +
-    (tier === 'pro' ? ' <span class="badge pro">&pound;20 a year</span>' : '') + '</div></div>' + cta + '</div>' +
-    (tier === 'guest' ? '<p class="muted" style="margin-top:14px;line-height:1.55">You are a guest. A free account keeps your books on every device and raises your allowance from 12 to 36.</p>' : '') +
+    (tier === 'pro' ? ' <span class="badge pro">&pound;19.99 a year</span>' : '') + '</div></div>' + cta + '</div>' +
+    (tier === 'guest' ? '<p class="muted" style="margin-top:14px;line-height:1.55">You are browsing as a guest. Demo books are free; sign in to start a KERNL Pro trial in the iOS app.</p>' : '') +
     '<div class="usage"><div class="usage-top"><span>' + (tier === 'guest' ? 'Free books' : 'Library books') + '</span><b>' + used + ' of ' + limit + '</b></div>' +
     '<div class="bar"><div style="width:' + pct + '%;background:' + color + '"></div></div>' +
     (reset ? '<div class="reset">Resets on ' + esc(reset) + '</div>' : '') + '</div>' +
@@ -368,10 +384,29 @@ document.addEventListener('click', async e => {
   else { const s = (_items[+row.dataset.i] || {}).summaries || {}; openBook(s.title, s.author, s.id); }
 });
 $('signout').addEventListener('click', async () => { await sb.auth.signOut(); window.location.href = '/login.html'; });
+function confirmTypedDelete() {
+  return new Promise(resolve => {
+    let done = false;
+    const m = KUI.modal(
+      '<h3>Delete your account?</h3>' +
+      '<p class="sub muted" style="line-height:1.55">This permanently deletes your KERNL account, library and reading portrait. It cannot be undone. If you pay for Pro through Apple, cancel that subscription in Settings, then Apple ID, then Subscriptions as well.</p>' +
+      '<label class="label" style="display:block;margin-top:14px;font-size:.84rem;color:var(--text-2)">Type <strong>DELETE</strong> to confirm</label>' +
+      '<input class="field" id="delete-type" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE" style="width:100%;margin-top:6px;height:42px;padding:0 12px;border-radius:9px;border:1.5px solid var(--edge);background:var(--surface);font-size:.95rem">' +
+      '<div class="modal-actions"><button class="btn" type="button" data-no>Cancel</button><button class="btn danger sm" type="button" data-yes disabled>Delete account</button></div>',
+      { onClose: () => { if (!done) { done = true; resolve(false); } } }
+    );
+    const input = m.el.querySelector('#delete-type');
+    const yes = m.el.querySelector('[data-yes]');
+    input.addEventListener('input', () => { yes.disabled = input.value.trim() !== 'DELETE'; });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !yes.disabled) yes.click(); });
+    m.el.querySelector('[data-no]').onclick = () => m.close();
+    yes.onclick = () => { if (input.value.trim() !== 'DELETE') return; done = true; resolve(true); m.close(); };
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 50);
+  });
+}
 $('delete-account').addEventListener('click', async () => {
   if (!_session || _guest) return;
-  const ok = await KUI.confirm('Delete your account?', 'This permanently deletes your KERNL account and library. It cannot be undone. If you pay for Pro through Apple, cancel that subscription in your iPhone settings as well, or Apple will keep charging you.', 'Delete account', { danger: true });
-  if (!ok) return;
+  if (!await confirmTypedDelete()) return;
   const btn = $('delete-account');
   btn.disabled = true;
   try {

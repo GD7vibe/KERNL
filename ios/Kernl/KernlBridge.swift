@@ -53,8 +53,19 @@ enum KernlBridge {
             oauthRedirect: \(redirect),
             purchasePro: function (productId) { return call('purchase', { productId: productId || '' }); },
             restorePro: function () { return call('restore', {}); },
+            storeInfo: function () { return call('storeInfo', {}); },
             signInWithApple: function () { return call('appleSignIn', {}); }
           };
+          function kernlReportChrome() {
+            var dark = document.documentElement.classList.contains('dark');
+            try {
+              window.webkit.messageHandlers.kernl.postMessage({ id: 'chrome', name: 'chrome', payload: { dark: !!dark } });
+            } catch (e) {}
+          }
+          try {
+            new MutationObserver(kernlReportChrome).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+          } catch (e) {}
+          document.addEventListener('DOMContentLoaded', kernlReportChrome);
         })();
         """
     }

@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KERNL &mdash; Sign In</title>
 <meta name="description" content="Sign in to KERNL &mdash; AI-powered book summaries.">
 <link rel="manifest" href="/manifest.json">
@@ -17,10 +17,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--ink:#1b1533;--paper:#f3ecfb;--warm:#ece3f8;--accent:#238a83;--accent-light:#1b726c;--accent-pale:rgba(35,138,131,0.11);--muted:#675f82;--border:rgba(40,24,80,0.14);--card:#ffffff;--error-bg:#fdeceb;--error-fg:#b3261e;--success-bg:#e3f5ec;--success-fg:#23805a;--radius:24px;--radius-sm:14px;--transition:0.25s ease;color-scheme:light}
+:root{--ink:#1b1533;--paper:#f3ecfb;--warm:#ece3f8;--accent:#238a83;--accent-light:#1b726c;--accent-pale:rgba(35,138,131,0.11);--muted:#675f82;--border:rgba(40,24,80,0.14);--card:#ffffff;--error-bg:#fdeceb;--error-fg:#b3261e;--success-bg:#e3f5ec;--success-fg:#23805a;--radius:24px;--radius-sm:14px;--transition:0.25s ease;--safe-top:0px;--safe-right:0px;--safe-bottom:0px;--safe-left:0px;--safe-top:max(env(safe-area-inset-top,0px),var(--kernl-sat,0px));--safe-right:max(env(safe-area-inset-right,0px),var(--kernl-sar,0px));--safe-bottom:max(env(safe-area-inset-bottom,0px),var(--kernl-sab,0px));--safe-left:max(env(safe-area-inset-left,0px),var(--kernl-sal,0px));color-scheme:light}
 html.dark{--ink:#f0ebff;--paper:#15112a;--warm:#2b2452;--accent:#5fd4c9;--accent-light:#82e2d9;--accent-pale:rgba(95,212,201,0.15);--muted:#aba3cd;--border:rgba(235,228,255,0.16);--card:#211b3d;--error-bg:#35191a;--error-fg:#ff8f86;--success-bg:#173528;--success-fg:#62d29b;color-scheme:dark}
-body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;-webkit-font-smoothing:antialiased;transition:background var(--transition),color var(--transition)}
-.wrap{width:100%;max-width:420px}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:max(1.5rem,var(--safe-top)) max(1.5rem,var(--safe-right)) max(1.5rem,var(--safe-bottom)) max(1.5rem,var(--safe-left));-webkit-font-smoothing:antialiased;transition:background var(--transition),color var(--transition)}
+body::before{content:"";position:fixed;z-index:30;top:0;left:0;right:0;height:var(--safe-top);background:var(--paper);pointer-events:none}
+.wrap{width:100%;max-width:420px;margin:auto}
 .masthead{text-align:center;margin-bottom:2rem}
 .logo{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:2.8rem;font-weight:600;letter-spacing:0.12em;color:var(--ink);line-height:1}
 .logo-e{color:var(--accent)}
@@ -56,7 +57,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--paper
 .back-link a:hover{text-decoration:underline}
 .oauth-btn{width:100%;height:46px;background:var(--paper);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:0.92rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:border-color 0.2s,box-shadow 0.2s}
 .oauth-btn:hover{border-color:var(--accent-light);box-shadow:0 0 0 3px rgba(196,122,58,0.1)}
-.apple-btn{width:100%;height:46px;background:#000;color:#fff;border:none;border-radius:var(--radius-sm);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:0.92rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}
+.apple-btn{width:100%;min-height:44px;height:46px;background:#000;color:#fff;border:none;border-radius:var(--radius-sm);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:0.92rem;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px}
 .apple-btn:hover{opacity:.92}
 .apple-btn:disabled{opacity:.5;cursor:not-allowed}
 html.dark .apple-btn{background:#fff;color:#000}
@@ -71,7 +72,7 @@ html.dark .apple-btn{background:#fff;color:#000}
 .pw-strength{height:3px;border-radius:2px;margin-top:6px;background:var(--border);overflow:hidden}
 .pw-strength-bar{height:100%;border-radius:2px;width:0%;transition:width 0.3s,background 0.3s}
 .pw-hint{font-size:0.72rem;color:var(--muted);margin-top:4px}
-.confirm-overlay{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.25rem;z-index:100}
+.confirm-overlay{position:fixed;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.25rem;z-index:100;padding:max(1.5rem,var(--safe-top)) max(1.5rem,var(--safe-right)) max(1.5rem,var(--safe-bottom)) max(1.5rem,var(--safe-left))}
 .confirm-overlay .co-logo{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:2.4rem;font-weight:600;letter-spacing:0.12em;color:var(--ink)}
 .confirm-overlay .co-logo span{color:var(--accent)}
 .confirm-overlay .co-msg{font-size:0.88rem;color:var(--muted);text-align:center;max-width:280px;line-height:1.6}

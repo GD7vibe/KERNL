@@ -44,13 +44,11 @@ final class StoreCoordinator {
             return ["ok": false, "code": "wrong_product", "error": "That purchase is not KERNL Pro."]
         }
         do {
-            let products = try await Product.products(for: [expected])
-            guard let product = products.first else {
+            guard let product = try await loadProProduct(expected) else {
                 #if DEBUG
-                return fail("KERNL Pro is not available from the App Store yet. On the simulator, choose KernlProducts.storekit under the scheme’s Run options.")
-                #else
-                return fail("KERNL Pro is not available from the App Store yet. Please try again later.")
+                print("[KERNL] No StoreKit product for \(expected). Local testing reads KernlProducts.storekit from the scheme Run action.")
                 #endif
+                return fail("KERNL Pro is temporarily unavailable. Please try again later.")
             }
             switch try await product.purchase() {
             case .success(let verification):
@@ -67,6 +65,46 @@ final class StoreCoordinator {
             print("[KERNL] purchase failed: \(error.localizedDescription)")
             #endif
             return fail("The App Store could not complete that. Please try again.")
+        }
+    }
+
+    /// StoreKit Testing can answer the first request with an empty list while it is still
+    /// starting. A short retry covers that when the app is launched from Xcode, on a phone or the simulator.
+    private func loadProProduct(_ id: String) async throws -> Product? {
+        var lastError: Error?
+        for attempt in 0..<5 {
+            if attempt > 0 {
+                try await Task.sleep(nanoseconds: 250_000_000)
+            }
+            do {
+                let products = try await Product.products(for: [id])
+                if let product = products.first(where: { $0.id == id }) {
+                    return product
+                }
+            } catch {
+                lastError = error
+            }
+        }
+        if let lastError { throw lastError }
+        return nil
+    }
+
+    func storeInfo() async -> [String: Any] {
+        let expected = KernlConfig.proProductID
+        guard !expected.isEmpty else { return ["ok": false] }
+        do {
+            guard let product = try await loadProProduct(expected) else { return ["ok": false] }
+            var introEligible = false
+            if let subscription = product.subscription {
+                introEligible = await subscription.isEligibleForIntroOffer
+            }
+            return [
+                "ok": true,
+                "displayPrice": product.displayPrice,
+                "introEligible": introEligible
+            ]
+        } catch {
+            return ["ok": false]
         }
     }
 

@@ -8,10 +8,16 @@
   ],
   "settings" : {
     "_applicationInternalID" : "0",
-    "_developerTeamID" : "",
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_developerTeamID" : "S93YK9J5B4",
+    "_disableDialogs" : false,
     "_failTransactionsEnabled" : false,
     "_locale" : "en_GB",
+    "_renewalBillingIssuesEnabled" : false,
     "_storefront" : "GBR",
+    "_timeRate" : 0,
     "_storeKitErrors" : [
       {
         "current" : null,
@@ -62,7 +68,7 @@
   },
   "subscriptionGroups" : [
     {
-      "id" : "KERN_PRO",
+      "id" : "21482001",
       "localizations" : [
 
       ],
@@ -75,29 +81,37 @@
           "codeOffers" : [
 
           ],
-          "displayPrice" : "20.00",
+          "displayPrice" : "19.99",
           "familyShareable" : false,
           "groupNumber" : 1,
-          "internalID" : "KERN_PRO_ANNUAL",
+          "internalID" : "6759000101",
           "introductoryOffer" : null,
           "localizations" : [
             {
               "description" : "200 library books and 10 new titles a year.",
               "displayName" : "KERNL Pro",
               "locale" : "en_GB"
+            },
+            {
+              "description" : "200 library books and 10 new titles a year.",
+              "displayName" : "KERNL Pro",
+              "locale" : "en_US"
             }
           ],
           "productID" : "com.kernl.pro.annual",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "KERNL Pro Annual",
-          "subscriptionGroupID" : "KERN_PRO",
-          "type" : "RecurringSubscription"
+          "subscriptionGroupID" : "21482001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
         }
       ]
     }
   ],
   "version" : {
-    "major" : 3,
+    "major" : 4,
     "minor" : 0
   }
 }

@@ -5,8 +5,9 @@
 const AMAZON_TAG = 'gd7vibe-21';
 const SUPABASE_URL = 'https://peebgzfufyklxzdfnesc.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlZWJnemZ1ZnlrbHh6ZGZuZXNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUxMjIwNDEsImV4cCI6MjA5MDY5ODA0MX0.TXg5ztQsoGvE5j49GRRtaNdTIVM2jS1-LmMNzu7YA5g';
-// guest = anonymous visitor (no email). Mirrors LIMITS in lib/kernl.js; the server is what enforces it.
-const LIMITS = { guest: 12, free: 36, pro: 200 };
+// Mirrors LIMITS in lib/kernl.js; the server is what enforces it.
+const LIMITS = { guest: 0, free: 0, trial: 200, pro: 200 };
+const PRO_PRICE_LABEL = '£19.99 a year';
 // Pro new catalogue titles per rolling 12 months. Separate from LIMITS. Mirrors lib/kernl.js and account.html.
 const TITLE_CREATION_LIMIT = 10;
 const CATEGORIES = [
@@ -61,6 +62,13 @@ function isBookId(v) {
   return /^\d{1,12}$/.test(s) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 }
 function isPro() { return tier() === 'pro'; }
+function isTrial() { return tier() === 'trial'; }
+function hasLibraryAccess() { const t = tier(); return t === 'pro' || t === 'trial'; }
+function isNativeApp() { return !!(window.KernlNative && window.KernlNative.isKernlApp); }
+function openProOffer(message) {
+  const params = message ? '?msg=' + encodeURIComponent(message) : '';
+  window.location.href = '/upgrade.html' + params;
+}
 function creationsLeft() {
   return _creationQuota && typeof _creationQuota.remaining === 'number' ? _creationQuota.remaining : null;
 }
@@ -72,6 +80,52 @@ function parseWords(w) {
   return [];
 }
 function stripGenreLine(html) { return String(html || '').replace(/^GENRE:(FICTION|NONFICTION)\s*/i, '').replace(/^<p>GENRE:(FICTION|NONFICTION)<\/p>\s*/i, ''); }
+// "Worldby Johan" and "<em>Future</em>by Swedish" were a title and "by" run together.
+// A short name that already ends in "by", such as Colby, is left as it is.
+function spaceBeforeBy(s) {
+  let html = String(s || '');
+  if (!html) return html;
+  if (html.indexOf('<') === -1) return html.replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
+  html = html.replace(/<\/(em|i)>(?=\s*by\b)/gi, '</$1>\u00A0');
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const nodes = [];
+  const walker = document.createTreeWalker(tpl.content, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) nodes.push(n);
+  function lastChar(node) {
+    function from(el) {
+      if (!el) return '';
+      if (el.nodeType === 3) return el.nodeValue.replace(/\s+$/, '').slice(-1);
+      if (el.nodeType === 1) {
+        for (let i = el.childNodes.length - 1; i >= 0; i--) {
+          const c = from(el.childNodes[i]);
+          if (c) return c;
+        }
+      }
+      return '';
+    }
+    let cur = node;
+    while (cur) {
+      let prev = cur.previousSibling;
+      while (prev) {
+        const c = from(prev);
+        if (c) return c;
+        prev = prev.previousSibling;
+      }
+      cur = cur.parentNode;
+      if (!cur || cur.nodeType === 11) return '';
+    }
+    return '';
+  }
+  nodes.forEach(node => {
+    node.nodeValue = node.nodeValue.replace(/([A-Z][a-z]{4,})by\s*(?=[A-Z])/g, '$1 by ');
+    if (/^by(?=\s*[A-Z])/.test(node.nodeValue) && /[A-Za-z]/.test(lastChar(node))) {
+      node.nodeValue = '\u00A0' + node.nodeValue;
+    }
+  });
+  return tpl.innerHTML;
+}
 
 // Summaries are model-written HTML. Keep only plain formatting so nothing in them can run or load anything.
 const ALLOWED_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'BLOCKQUOTE', 'BR', 'HR']);
@@ -181,19 +235,39 @@ function renderUser() {
   const guest = !!_currentUser.is_anonymous;
   const t = tier();
   const used = (_userProfile && _userProfile.downloads_used) || 0;
-  const limit = LIMITS[t] || LIMITS.free;
-  const remaining = Math.max(0, limit - used);
-  const pct = Math.min(100, (used / limit) * 100);
+  const limit = LIMITS[t] ?? LIMITS.free;
+  const remaining = hasLibraryAccess() ? Math.max(0, limit - used) : 0;
+  const pct = limit ? Math.min(100, (used / limit) * 100) : 0;
 
-  // Pro-only buttons
+  // Pro-only buttons (audio share / generate — paid Pro, not intro trial)
   document.querySelectorAll('.pro-audio').forEach(b => { b.hidden = !isPro(); });
 
-  // Usage card
-  $('meter').hidden = false;
-  $('meter-label').textContent = remaining <= 0 ? (guest ? 'Free books used' : 'Summaries used') : (guest ? 'Free books left' : 'Summaries left');
-  $('meter-num').textContent = String(remaining);
-  $('meter-of').textContent = 'of ' + limit;
-  $('meter-fill').style.width = (100 - pct) + '%';
+  // Usage card (fixed height on home: no extra limit-note for non-subscribers)
+  const meter = $('meter');
+  const meterBar = $('meter-bar');
+  const meterGo = $('meter-go');
+  const noLib = !hasLibraryAccess();
+  meter.hidden = false;
+  meter.classList.toggle('is-cta', noLib);
+  if (noLib) {
+    $('meter-label').textContent = 'KERNL Pro';
+    $('meter-num').textContent = '7 days';
+    $('meter-of').textContent = 'free trial';
+    if (meterBar) meterBar.hidden = true;
+    $('meter-fill').style.width = '0%';
+    meter.href = guest ? '/login.html#signup' : '/upgrade.html';
+    meter.setAttribute('aria-label', guest ? 'Sign in to start your KERNL Pro free trial' : 'Start your KERNL Pro free trial');
+    if (meterGo) meterGo.textContent = guest ? 'Sign in to try Pro \u203A' : 'Start free trial \u203A';
+  } else {
+    if (meterBar) meterBar.hidden = false;
+    meter.href = '/account.html';
+    meter.setAttribute('aria-label', 'Open my library');
+    if (meterGo) meterGo.textContent = 'My library \u203A';
+    $('meter-label').textContent = isTrial() ? 'Trial books left' : 'Library books left';
+    $('meter-num').textContent = String(remaining);
+    $('meter-of').textContent = 'of ' + limit;
+    $('meter-fill').style.width = (100 - pct) + '%';
+  }
   $('pro-add-wrap').hidden = !isPro();
   const leftEl = $('pro-add-left');
   if (leftEl) {
@@ -209,28 +283,28 @@ function renderUser() {
     }
   }
 
-  // Limit note (the library allowance, not the new-title cap)
+  // Limit note on home only when the meter bar already reflects a hard cap (keeps the genre grid tall)
   const note = $('limit-note');
-  if (remaining <= 0) {
-    note.innerHTML = guest
-      ? 'You have used your ' + limit + ' free books. <a href="/login.html#signup"><b>Create a free account</b></a> to keep your library and get ' + LIMITS.free + ' books, or <a href="/upgrade.html"><b>see Pro</b></a> (£20 a year in the iOS app).'
-      : t === 'pro'
-        ? 'You have reached your ' + limit + ' library books for this year.'
-        : 'You have used all ' + limit + ' of your summaries. <a href="/upgrade.html"><b>See Pro</b></a> for ' + LIMITS.pro + ' library books and ' + TITLE_CREATION_LIMIT + ' new titles a year (£20 in the iOS app).';
+  note.hidden = true;
+  note.innerHTML = '';
+  if (hasLibraryAccess() && remaining <= 0) {
+    note.innerHTML = isTrial()
+      ? 'Trial library full. <a href="/upgrade.html"><b>Subscribe</b></a> to keep reading.'
+      : 'You have reached your ' + limit + ' library books for this year.';
     note.hidden = false;
-  } else {
-    note.hidden = true;
   }
 
   // Account menu
   $('menu-who').textContent = guest ? 'Guest' : (_currentUser.email || 'Signed in');
   const badge = $('menu-tier');
-  badge.textContent = t === 'pro' ? 'Pro' : guest ? 'Guest' : 'Free';
-  badge.className = 'badge ' + (t === 'pro' ? 'pro' : 'muted');
-  $('menu-usage').textContent = used + ' / ' + limit + (isPro() && creationsLeft() != null ? ' books · ' + creationsLeft() + ' new titles left' : ' used');
+  badge.textContent = t === 'pro' ? 'Pro' : isTrial() ? 'Pro trial' : guest ? 'Guest' : 'Free';
+  badge.className = 'badge ' + (t === 'pro' || isTrial() ? 'pro' : 'muted');
+  $('menu-usage').textContent = hasLibraryAccess()
+    ? (used + ' / ' + limit + (isPro() && creationsLeft() != null ? ' books · ' + creationsLeft() + ' new titles left' : ' used'))
+  : (guest ? 'Demo only' : 'Not subscribed');
   $('menu-signup').hidden = !guest;
   $('menu-signin').hidden = !guest;
-  $('menu-upgrade').hidden = !(t === 'free');
+  $('menu-upgrade').hidden = hasLibraryAccess();
   $('menu-signout').hidden = guest;
 }
 
@@ -291,8 +365,8 @@ function renderGenres() {
     const g = SCENES.byKey(k);
     return '<button class="gcard" type="button" data-g="' + k + '" style="--g:' + g.bg + '">' +
       '<span class="art">' + SCENES.svg(k) + '</span>' +
-      '<span class="meta"><span class="ct">' + counts[k].toLocaleString() + (counts[k] === 1 ? ' book' : ' books') + '</span>' +
-      '<span class="nm">' + esc(g.name) + '</span></span></button>';
+      '<span class="meta"><span class="nm">' + esc(g.name) + '</span>' +
+      '<span class="ct">' + counts[k].toLocaleString() + (counts[k] === 1 ? ' book' : ' books') + '</span></span></button>';
   }).join('');
 }
 
@@ -358,7 +432,7 @@ function appendShelfRows() {
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'brow'; el.dataset.i = String(_shelfShown + i);
     el.style.setProperty('--g', g.bg);
-    el.innerHTML = '<div class="hd"><span class="tile">' + SCENES.svg(_shelfKey, { slice: true }) + '</span><span class="tx"><div class="tt">' + esc(b.title) + '</div><div class="au">' + esc(b.author || '') + '</div></span></div>' +
+    el.innerHTML = '<div class="hd"><span class="tile">' + SCENES.svg(_shelfKey, { slice: true }) + '</span><div class="tx"><div class="tt">' + esc(spaceBeforeBy(b.title)) + '</div><div class="au">' + esc(spaceBeforeBy(b.author || '')) + '</div></div></div>' +
       '<div class="syn"><div><p>' + esc(b.synopsis || '') + '</p></div></div>';
     frag.appendChild(el);
     if (_rowObs) _rowObs.observe(el.querySelector('.hd'));
@@ -444,7 +518,7 @@ function renderSearch() {
   }
   out.innerHTML = top.map((b, i) => {
     const g = SCENES.byKey(b._g);
-    return '<button class="brow" type="button" data-s="' + i + '" style="--g:' + g.bg + '"><div class="hd"><span class="tile">' + SCENES.svg(b._g, { slice: true }) + '</span><span class="tx"><div class="tt">' + esc(b.title) + '</div><div class="au">' + esc(b.author || '') + '</div></span></div></button>';
+    return '<button class="brow" type="button" data-s="' + i + '" style="--g:' + g.bg + '"><div class="hd"><span class="tile">' + SCENES.svg(b._g, { slice: true }) + '</span><div class="tx"><div class="tt">' + esc(spaceBeforeBy(b.title)) + '</div><div class="au">' + esc(spaceBeforeBy(b.author || '')) + '</div></div></div></button>';
   }).join('') + (scored.length > 40 ? '<p class="s-hint">Showing 40 of ' + scored.length + '. Keep typing to narrow it down.</p>' : '');
 }
 let _searchHits = [];
@@ -496,6 +570,12 @@ async function openSummary(title, author, opts) {
     const res = await fetch('/api/summarise', { method: 'POST', headers: await apiHeaders(), body: JSON.stringify(req) });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
+      if (d.code === 'subscription_required' || d.code === 'trial_no_create' || d.code === 'pro_required') {
+        setBusy('');
+        _opening = false;
+        openProOffer(d.error);
+        return;
+      }
       if (d.code === 'limit' || d.code === 'ip_limit' || d.code === 'creation_limit') refreshProfile();
       throw new Error(d.error || 'Something went wrong (' + res.status + '). Please try again.');
     }
@@ -547,13 +627,13 @@ async function openSummary(title, author, opts) {
 // ── Reader ────────────────────────────────────────────────────────────────────
 function updateStreamingBody(htmlSoFar) {
   const body = $('summary-body');
-  if (body) body.innerHTML = sanitizeHtml(stripGenreLine(htmlSoFar));
+  if (body) body.innerHTML = spaceBeforeBy(sanitizeHtml(stripGenreLine(htmlSoFar)));
 }
 
 function showSummary(title, author, html, plain, words, opts) {
   opts = opts || {};
   stopAudio();
-  const clean = sanitizeHtml(stripGenreLine(html));
+  const clean = spaceBeforeBy(sanitizeHtml(stripGenreLine(html)));
   currentSummary = { id: opts.id != null ? opts.id : null, title, author, html: clean, plain: plain || '', words: words || [] };
 
   // The shelf it was opened from wins; otherwise (search, library, links) the book's own shelf.
@@ -561,8 +641,8 @@ function showSummary(title, author, html, plain, words, opts) {
   const g = SCENES.byKey(key);
   $('reader').style.setProperty('--g', g.bg);
   $('r-cover').innerHTML = SCENES.svg(key);
-  $('s-title').textContent = title;
-  $('s-author').textContent = author ? 'by ' + author : '';
+  $('s-title').textContent = spaceBeforeBy(title);
+  $('s-author').textContent = author ? 'by ' + spaceBeforeBy(author).replace(/^by\s+/i, '') : '';
   $('summary-body').innerHTML = clean;
   $('buy-btn').href = makeAmazonUrl(title, author);
   resetScrubUI();
@@ -603,6 +683,7 @@ function openReader() {
   r.classList.remove('closing');
   r.classList.add('opening');
   r.scrollTop = 0;
+  clearReadingAnchor();
   $('r-cover').style.transform = '';
   $('r-art').style.opacity = '';
   document.body.style.overflow = 'hidden';
@@ -613,6 +694,7 @@ function openReader() {
 
 function hideReader() {
   if (!_readerOpen) return;
+  clearReadingAnchor();
   _readerOpen = false;
   stopAudio();
   setAudioState('idle');
@@ -661,7 +743,107 @@ function onReaderScroll() {
   const p = Math.max(0, Math.min(1, r.scrollTop / (h * 0.75)));
   $('r-cover').style.transform = 'translateY(' + (-p * 24) + 'px) scale(' + (1 - 0.18 * p) + ')';
   $('r-art').style.opacity = String(1 - 0.6 * p);
+  noteReadingAnchor();
 }
+
+// The phone scrolls #reader. The wide layout scrolls .r-sheet instead, which drops scrollTop to 0.
+// Remember the paragraph in view, and the scroll ratio, so a fold or unfold can put it back.
+let _anchorEl = null, _anchorOff = 0, _anchorRatio = 0, _nearTop = true, _freezeAnchor = false;
+let _lastLayoutW = window.innerWidth, _scrollerWas = null;
+const NEAR_TOP = 48;
+function readingScroller() {
+  const reader = $('reader');
+  if (!reader) return null;
+  const sheet = reader.querySelector('.r-sheet');
+  const oy = getComputedStyle(reader).overflowY;
+  if (oy === 'hidden' || oy === 'clip') return sheet || reader;
+  return reader;
+}
+function readerVisible() {
+  const r = $('reader');
+  return !!(r && !r.hidden);
+}
+function clearReadingAnchor() {
+  _anchorEl = null;
+  _anchorOff = 0;
+  _anchorRatio = 0;
+  _nearTop = true;
+}
+function noteReadingAnchor() {
+  if (_freezeAnchor || !readerVisible()) return;
+  const scroller = readingScroller();
+  const prose = $('summary-body');
+  if (!scroller || !prose) return;
+  if (scroller.scrollTop <= NEAR_TOP) {
+    _nearTop = true;
+    _anchorEl = null;
+    _anchorOff = 0;
+    _anchorRatio = 0;
+    return;
+  }
+  _nearTop = false;
+  const span = scroller.scrollHeight - scroller.clientHeight;
+  _anchorRatio = span > 0 ? scroller.scrollTop / span : 0;
+  const edge = scroller.getBoundingClientRect().top + 16;
+  const nodes = prose.querySelectorAll('h2, h3, p');
+  for (let i = 0; i < nodes.length; i++) {
+    const rect = nodes[i].getBoundingClientRect();
+    if (rect.bottom > edge + 2) {
+      _anchorEl = nodes[i];
+      _anchorOff = rect.top - edge;
+      return;
+    }
+  }
+}
+function restoreReadingAnchor() {
+  if (!readerVisible()) return;
+  const reader = $('reader');
+  const sheet = reader && reader.querySelector('.r-sheet');
+  if (_nearTop) {
+    if (reader) reader.scrollTop = 0;
+    if (sheet) sheet.scrollTop = 0;
+    return;
+  }
+  const scroller = readingScroller();
+  if (!scroller) return;
+  if (_anchorEl && _anchorEl.isConnected) {
+    const edge = scroller.getBoundingClientRect().top + 16;
+    const delta = _anchorEl.getBoundingClientRect().top - edge - _anchorOff;
+    if (Math.abs(delta) > 1) scroller.scrollTop += delta;
+    return;
+  }
+  const span = scroller.scrollHeight - scroller.clientHeight;
+  if (span > 0) scroller.scrollTop = _anchorRatio * span;
+}
+function onLayoutResize() {
+  const scroller = readingScroller();
+  const w = window.innerWidth;
+  const jumped = Math.abs(w - _lastLayoutW) > 40 || (scroller && _scrollerWas && scroller !== _scrollerWas);
+  _lastLayoutW = w;
+  _scrollerWas = scroller;
+  if (!jumped || !readerVisible() || (!_anchorEl && !_anchorRatio && !_nearTop)) return;
+  const el = _anchorEl, off = _anchorOff, ratio = _anchorRatio, near = _nearTop;
+  _freezeAnchor = true;
+  const put = function () {
+    _anchorEl = el;
+    _anchorOff = off;
+    _anchorRatio = ratio;
+    _nearTop = near;
+    restoreReadingAnchor();
+  };
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      put();
+      setTimeout(put, 60);
+      setTimeout(function () { put(); _freezeAnchor = false; noteReadingAnchor(); }, 180);
+    });
+  });
+}
+_scrollerWas = readingScroller();
+window.addEventListener('resize', onLayoutResize);
+window.addEventListener('kernl-layout', onLayoutResize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', onLayoutResize);
+if (window.KUI && KUI.hidePreviewChrome) KUI.hidePreviewChrome();
 function onGenreScroll() {
   const r = $('genre');
   const h = $('genre-art').offsetHeight || 240;
@@ -731,7 +913,8 @@ async function checkAudioAvailability() {
   if (!currentSummary) return;
   const mine = currentSummary.title;
   const stillHere = () => currentSummary && currentSummary.title === mine;
-  const pro = isPro();
+  const canListen = hasLibraryAccess();
+  const canMakeAudio = isPro();
   let cached = false;
   try {
     const res = await fetch('/api/tts', { method: 'POST', headers: await apiHeaders(), body: JSON.stringify({ voice: 'female', title: currentSummary.title, author: currentSummary.author, checkOnly: true }) });
@@ -739,7 +922,8 @@ async function checkAudioAvailability() {
   } catch (e) { console.warn('Audio check failed:', e.message); }
   if (!stillHere()) return;
   if (cached) { setAudioState('cached'); setSub('Press play to listen'); return; }
-  if (!pro) { setAudioState('audio-prep'); setSub('Audio for this book is a Pro feature'); return; }
+  if (!canListen) { setAudioState('audio-prep'); setSub('Subscribe to KERNL Pro to listen'); return; }
+  if (!canMakeAudio) { setAudioState('audio-prep'); setSub(isTrial() ? 'Audio is made after your paid subscription starts' : 'Audio for new books is a Pro feature'); return; }
 
   // Pro: make the audio now. The request that makes it can take minutes and phones often drop or freeze a
   // connection that long, so readiness is never taken from that request alone: the page also asks the quick
@@ -967,7 +1151,8 @@ async function startTTS() {
     const cachedUrl = await checkAudioCache();
     if (!alive()) return;
     if (cachedUrl) { setAudioState('cached'); playSingleAudio(cachedUrl, null); return; }
-    if (!isPro()) { _starting = false; setAudioState('audio-prep'); setPlayerState(false, 'Audio for this book is a Pro feature'); return; }
+    if (!hasLibraryAccess()) { _starting = false; setAudioState('audio-prep'); setPlayerState(false, 'Subscribe to KERNL Pro to listen'); return; }
+    if (!isPro()) { _starting = false; setAudioState('audio-prep'); setPlayerState(false, isTrial() ? 'Audio is made after your paid subscription starts' : 'Audio for this book is a Pro feature'); return; }
 
     if (isSafari()) {
       // Safari can't play the live stream: wait for the file to be built, then play it.
@@ -1409,11 +1594,14 @@ function wire() {
   KUI.popover($('acct-btn'), $('acct-menu'));
   $('menu-signout').addEventListener('click', handleSignOut);
   $('reader-close').addEventListener('click', closeReader);
+  $('mini-back').addEventListener('click', closeReader);
   $('reader').addEventListener('scroll', onReaderScroll, { passive: true });
+  const sheet = $('reader').querySelector('.r-sheet');
+  if (sheet) sheet.addEventListener('scroll', noteReadingAnchor, { passive: true });
   $('genre').addEventListener('scroll', onGenreScroll, { passive: true });
   $('play-btn').addEventListener('click', togglePlay);
   $('mini-play').addEventListener('click', togglePlay);
-  $('mini-up').addEventListener('click', () => $('reader').scrollTo({ top: 0, behavior: 'smooth' }));
+  $('mini-up').addEventListener('click', () => { const s = readingScroller(); if (s) s.scrollTo({ top: 0, behavior: 'smooth' }); });
   $('mini-track').addEventListener('click', e => {
     if (!audioEl || !audioEl.duration) return;
     const r = $('mini-track').getBoundingClientRect();

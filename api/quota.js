@@ -1,7 +1,6 @@
 // api/quota.js — how many library books and new titles this account has left.
 // GET → { tier, library: { used, limit, remaining }, creations: { used, limit, remaining } }
-// The library numbers are LIMITS (guest 12, free 36, pro 200). Creations are the separate
-// Pro cap of TITLE_CREATION_LIMIT new catalogue titles per rolling 12 months. Free is 0.
+// Library: trial and pro 200; guest and free 0. Creations: paid pro only (not intro trial).
 const K = require('../lib/kernl');
 
 module.exports = async (req, res) => {
@@ -22,6 +21,8 @@ module.exports = async (req, res) => {
           error: 'New-title allowance could not be loaded.'
         });
       }
+    } else if (ctx.tier === 'trial') {
+      creations = { used: 0, limit: 0, remaining: 0, locked: true, reason: 'trial' };
     } else {
       creations = { used: 0, limit: 0, remaining: 0 };
     }
