@@ -64,6 +64,11 @@ function isBookId(v) {
 function isPro() { return tier() === 'pro'; }
 function isTrial() { return tier() === 'trial'; }
 function hasLibraryAccess() { const t = tier(); return t === 'pro' || t === 'trial'; }
+function trialDaysLeft() {
+  const exp = _userProfile && _userProfile.apple_expires_at;
+  if (!exp) return null;
+  return Math.max(0, Math.ceil((new Date(exp).getTime() - Date.now()) / 86400000));
+}
 function isNativeApp() { return !!(window.KernlNative && window.KernlNative.isKernlApp); }
 function openProOffer(message) {
   const params = message ? '?msg=' + encodeURIComponent(message) : '';
@@ -242,31 +247,48 @@ function renderUser() {
   // Pro-only buttons (audio share / generate — paid Pro, not intro trial)
   document.querySelectorAll('.pro-audio').forEach(b => { b.hidden = !isPro(); });
 
-  // Usage card (fixed height on home: no extra limit-note for non-subscribers)
   const meter = $('meter');
   const meterBar = $('meter-bar');
-  const meterGo = $('meter-go');
+  const rowCta = $('hc-row-cta');
+  const rowSub = $('hc-row-sub');
+  const cta = $('meter-cta');
+  const pitch = $('meter-pitch');
   const noLib = !hasLibraryAccess();
   meter.hidden = false;
-  meter.classList.toggle('is-cta', noLib);
+  meter.classList.remove('is-linked');
+  meter.onclick = null;
+  meter.setAttribute('role', 'region');
+  if (rowCta) rowCta.hidden = false;
+  if (rowSub) rowSub.hidden = true;
+  if (meterBar) meterBar.hidden = true;
   if (noLib) {
-    $('meter-label').textContent = 'KERNL Pro';
-    $('meter-num').textContent = '7 days';
-    $('meter-of').textContent = 'free trial';
-    if (meterBar) meterBar.hidden = true;
-    $('meter-fill').style.width = '0%';
-    meter.href = guest ? '/login.html#signup' : '/upgrade.html';
-    meter.setAttribute('aria-label', guest ? 'Sign in to start your KERNL Pro free trial' : 'Start your KERNL Pro free trial');
-    if (meterGo) meterGo.textContent = guest ? 'Sign in to try Pro \u203A' : 'Start free trial \u203A';
+    if (pitch) pitch.textContent = '7 days free of KERNL Pro';
+    if (cta) {
+      cta.hidden = false;
+      cta.textContent = 'Try Pro free \u203A';
+      cta.href = guest ? '/login.html#signup' : '/upgrade.html';
+    }
+    if ($('meter-fill')) $('meter-fill').style.width = '0%';
+    meter.onkeydown = null;
+    meter.removeAttribute('tabindex');
   } else {
+    if (rowCta) rowCta.hidden = true;
+    if (rowSub) rowSub.hidden = false;
     if (meterBar) meterBar.hidden = false;
-    meter.href = '/account.html';
+    const days = trialDaysLeft();
+    const status = $('meter-status');
+    const mini = $('meter-mini');
+    if (isTrial()) {
+      if (status) status.textContent = days == null ? 'Pro trial' : ('Pro trial \u00B7 ' + days + ' day' + (days === 1 ? '' : 's') + ' left');
+    } else if (status) status.textContent = 'KERNL Pro';
+    if (mini) mini.textContent = remaining + ' of ' + limit + ' books';
+    if ($('meter-fill')) $('meter-fill').style.width = (100 - pct) + '%';
+    meter.classList.add('is-linked');
+    meter.setAttribute('role', 'button');
+    meter.setAttribute('tabindex', '0');
     meter.setAttribute('aria-label', 'Open my library');
-    if (meterGo) meterGo.textContent = 'My library \u203A';
-    $('meter-label').textContent = isTrial() ? 'Trial books left' : 'Library books left';
-    $('meter-num').textContent = String(remaining);
-    $('meter-of').textContent = 'of ' + limit;
-    $('meter-fill').style.width = (100 - pct) + '%';
+    meter.onclick = () => { window.location.href = '/account.html'; };
+    meter.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.location.href = '/account.html'; } };
   }
   $('pro-add-wrap').hidden = !isPro();
   const leftEl = $('pro-add-left');

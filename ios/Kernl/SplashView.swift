@@ -55,9 +55,8 @@ struct SplashView: View {
 
     private var wordmark: some View {
         HStack(spacing: 0) {
-            Text("K").foregroundStyle(ink)
-            Text("E").foregroundStyle(accent)
-            Text("RNL").foregroundStyle(ink)
+            Text("K").foregroundStyle(accent)
+            Text("ERNL").foregroundStyle(ink)
         }
         .font(.system(size: 40, weight: .semibold))
         .tracking(4)
