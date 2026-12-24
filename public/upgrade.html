@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KERNL &mdash; Pro</title>
+<title>Why KERNL Pro</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
@@ -16,14 +16,29 @@
 <script src="/kernl-ui.js"></script>
 <link rel="stylesheet" href="/kernl.css">
 <style>
-.page{padding-top:40px;padding-bottom:20px}
-.page h1{font-family:var(--serif);font-size:clamp(1.9rem,5vw,2.6rem);margin-bottom:8px}
-.price{font-size:2.4rem;font-weight:600;margin:18px 0 4px}
-.list{list-style:none;padding:0;margin:18px 0 0}
-.list li{display:flex;gap:10px;padding:7px 0}
-.list svg{color:var(--ok);margin-top:3px}
+.pro-page{padding:0 0 32px}
+.pro-hero{position:relative;width:100%;max-height:40dvh;aspect-ratio:9/16;max-width:280px;margin:0 auto;background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 88%,#fff) 0%,var(--accent) 42%,#0d4a45 100%);overflow:hidden;border-radius:0 0 24px 24px;box-shadow:0 12px 40px -16px rgba(8,60,56,.45)}
+.pro-hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pro-hero-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;color:var(--accent-ink);text-align:center}
+.pro-hero-fallback svg{width:72px;height:72px;opacity:.35}
+.pro-hero-fallback strong{font-size:1.35rem;font-weight:800;letter-spacing:-.02em}
+.pro-body{max-width:560px;margin:0 auto;padding:22px 18px 0}
+.pro-body h1{font-family:var(--serif);font-size:clamp(1.75rem,5.2vw,2.35rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 10px}
+.pro-lead{font-size:1.08rem;line-height:1.5;color:var(--text-2);margin:0 0 22px}
+.pro-benefits{display:grid;gap:12px;margin:0 0 22px;padding:0;list-style:none}
+.pro-benefits li{display:flex;gap:12px;align-items:flex-start;padding:14px 14px;border-radius:var(--r);background:var(--surface);border:1.5px solid var(--edge);box-shadow:0 3px 0 var(--edge-d)}
+.pro-benefits .ic{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pro-benefits .ic .icon{width:20px;height:20px}
+.pro-benefits b{display:block;font-size:.98rem;margin-bottom:3px}
+.pro-benefits span{font-size:.88rem;line-height:1.45;color:var(--text-2)}
+.pro-trial-note{font-size:.86rem;line-height:1.55;color:var(--text-2);padding:14px 16px;border-radius:var(--r);background:var(--accent-soft);margin-bottom:20px}
+.pro-buy .price{font-size:2rem;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+.pro-buy .muted{line-height:1.55}
 .legal{font-size:.82rem;line-height:1.55;color:var(--text-3);margin-top:18px}
 .legal a{color:var(--text-2);text-decoration:underline}
+@media(min-width:620px){
+  .pro-hero{max-width:320px;border-radius:24px;margin-top:12px}
+}
 </style>
 </head>
 <body>
@@ -36,38 +51,67 @@
     </div>
   </div>
 </header>
-<main class="wrap narrow page">
-  <h1 id="pay-h1">KERNL Pro</h1>
-  <p class="muted" id="pay-lead">Read up to 200 library books a year, with audio. New titles unlock with a paid subscription.</p>
-  <div class="card pad" style="margin-top:22px">
-    <div class="price" id="pay-price">&pound;19.99 <span class="faint" style="font-size:1rem;font-weight:400">a year</span></div>
-    <p class="muted" id="pay-trial-line" style="margin-top:8px;line-height:1.55"></p>
-    <ul class="list">
-      <li><span data-icon="check"></span>200 library books during your trial and subscription</li>
-      <li><span data-icon="check"></span>10 new titles a year once you are a paying subscriber</li>
-      <li><span data-icon="check"></span>Audio for every book, made on demand (paid Pro)</li>
-      <li><span data-icon="check"></span>Cancel anytime in iPhone Settings &rarr; Apple ID &rarr; Subscriptions</li>
+<main class="pro-page">
+  <div class="pro-hero" id="pro-hero">
+    <video id="pro-video" autoplay muted loop playsinline poster="/media/pro-promo-poster.jpg" hidden>
+      <source src="/media/pro-promo.mp4" type="video/mp4">
+    </video>
+    <div class="pro-hero-fallback" id="pro-hero-fallback">
+      <svg viewBox="150 202 626 626" aria-hidden="true"><path fill="currentColor" d="M587.1 796.1L568 803.8L531 814.7L493 820.9L454.5 822.2L403 816.2V658l60.2-81.4zM673.6 292.3l33.9 35.5 41.7 50.3 21.2 32.3 21.4 47.9 7.3 38.1 2.3 38.5-1.1 19.3-3.5 18.9-8.2 38.6-11.7 36.6-14.7 34.7-16.8 32.1-19.3 29.1-22.4 25.3-14.3 14.8-144.6-255.8zM403 214.7l11.2-2.2 38.4-3.7 38.7 2.2 57.7 17.8 21.3 7.1-165.9 224.2zM259.5 285.9l14.8-12.4 5.9-4.3v492.5l-4.4-3.2-19.3-12.3-29.1-26.6-27.3-29.4-20.4-25.8-15.2-28-13.4-30.8-10.5-33.6-7.5-36.4-4.3-38.8-1.2-40.3.4-39.5 3.5-37.9 6.6-35.3 10.7-32.6 15.1-29.8 19.4-27.1 24.3-24 27.4-20.9z"/></svg>
+      <strong>KERNL Pro</strong>
+    </div>
+  </div>
+  <div class="pro-body">
+    <h1 id="pay-h1">Why KERNL Pro</h1>
+    <p class="pro-lead" id="pay-lead"><strong>200 books a year for &pound;19.99</strong> &mdash; that&rsquo;s about 10p a book.</p>
+    <ul class="pro-benefits">
+      <li><span class="ic"><span data-icon="library"></span></span><span><b>The whole library</b> Open up to 200 summaries a year from titles already in KERNL.</span></li>
+      <li><span class="ic"><span data-icon="headphones"></span></span><span><b>Listen on the move</b> Play audio for books in your library. New audio is generated on demand (paid Pro).</span></li>
+      <li><span class="ic"><span data-icon="sparkle"></span></span><span><b>Ten new books a year</b> Ask KERNL to write summaries for titles not yet in the catalogue (paid Pro only).</span></li>
+      <li><span class="ic"><span data-icon="check"></span></span><span><b>Cancel anytime</b> Manage your subscription in iPhone Settings &rarr; Apple ID &rarr; Subscriptions.</span></li>
     </ul>
-    <div id="iap-web" hidden style="margin-top:22px">
-      <a class="btn primary block" href="https://apps.apple.com/search?term=KERNL" target="_blank" rel="noopener">Get KERNL on the App Store</a>
-      <p class="muted" style="margin-top:12px;line-height:1.55">Subscriptions are only available in the iOS app. Demo books remain free to read here.</p>
+    <p class="pro-trial-note"><b>About the 7-day free trial.</b> Your trial includes reading and listening to books you add from the library. Commissioning brand-new titles and generating new on-demand audio require a paid Pro subscription (after your trial converts).</p>
+    <div class="card pad pro-buy" style="margin-top:8px">
+      <div class="price" id="pay-price">&pound;19.99 <span class="faint" style="font-size:1rem;font-weight:400">a year</span></div>
+      <p class="muted" id="pay-trial-line" style="margin-top:8px"></p>
+      <div id="iap-web" hidden style="margin-top:18px">
+        <a class="btn primary block" href="https://apps.apple.com/search?term=KERNL" target="_blank" rel="noopener">Get KERNL on the App Store</a>
+        <p class="muted" style="margin-top:12px">Subscriptions are only available in the iOS app. Demo books remain free to read on the web.</p>
+      </div>
+      <div id="iap-native" hidden style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px">
+        <button class="btn primary" id="iap-buy" type="button">Start 7-day free trial</button>
+        <button class="btn" id="iap-restore" type="button">Restore purchases</button>
+      </div>
+      <p class="muted" id="iap-note" hidden style="margin-top:14px;line-height:1.55"></p>
+      <p class="legal">By subscribing you agree to Apple&rsquo;s <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Licensed Application End User License Agreement</a> and KERNL&rsquo;s <a href="/privacy.html">Privacy Policy</a>. Payment is charged to your Apple ID. The subscription renews unless you cancel at least 24 hours before the end of the period.</p>
     </div>
-    <div id="iap-native" hidden style="margin-top:22px;display:flex;flex-wrap:wrap;gap:10px">
-      <button class="btn primary" id="iap-buy" type="button">Start free trial</button>
-      <button class="btn" id="iap-restore" type="button">Restore purchases</button>
-    </div>
-    <p class="muted" id="iap-note" hidden style="margin-top:14px;line-height:1.55"></p>
-    <p class="legal">By subscribing you agree to Apple&rsquo;s <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Licensed Application End User License Agreement</a> and KERNL&rsquo;s <a href="/privacy.html">Privacy Policy</a>. Payment is charged to your Apple ID. The subscription renews unless you cancel at least 24 hours before the end of the period.</p>
   </div>
 </main>
 <script>
 window.KERNL_IAP = { productId: 'com.kernl.pro.annual' };
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = (window.KUI && KUI.icon) ? KUI.icon(el.getAttribute('data-icon')) : ''; el.style.display = 'inline-flex'; });
 var payMsg = (function () { try { return new URLSearchParams(location.search).get('msg'); } catch (e) { return null; } })();
 if (payMsg) {
   var note = document.getElementById('iap-note');
   note.hidden = false;
   note.textContent = payMsg;
 }
+function setupHeroVideo() {
+  var video = document.getElementById('pro-video');
+  var fallback = document.getElementById('pro-hero-fallback');
+  function showFallback() { if (video) video.hidden = true; if (fallback) fallback.hidden = false; }
+  function showVideo() { if (fallback) fallback.hidden = true; if (video) video.hidden = false; }
+  showFallback();
+  fetch('/media/pro-promo.mp4', { method: 'HEAD', cache: 'no-store' }).then(function (r) {
+    if (!r.ok) return;
+    if (!video) return;
+    video.addEventListener('error', showFallback, { once: true });
+    video.addEventListener('loadeddata', showVideo, { once: true });
+    video.load();
+    video.play().catch(showFallback);
+  }).catch(showFallback);
+}
+setupHeroVideo();
 function showIapResult(result) {
   if (!result || typeof result.then !== 'function') return;
   var buy = document.getElementById('iap-buy');
@@ -97,10 +141,9 @@ function paintOffer(introEligible, displayPrice) {
   var trialLine = document.getElementById('pay-trial-line');
   var buy = document.getElementById('iap-buy');
   if (introEligible) {
-    trialLine.textContent = 'Try KERNL Pro free for 7 days, then ' + (displayPrice || '£19.99') + ' a year. Apple applies the introductory offer when you are eligible.';
+    trialLine.textContent = 'Try KERNL Pro free for 7 days, then ' + (displayPrice || '£19.99') + ' a year. Apple applies the introductory offer when you are eligible. Cancel anytime in Settings.';
     buy.textContent = 'Start 7-day free trial';
-    document.getElementById('pay-h1').textContent = 'Try KERNL Pro free';
-    document.getElementById('pay-lead').textContent = 'Cancel anytime in Settings. During the trial you can open library books; new titles unlock when your paid subscription starts.';
+    document.getElementById('pay-h1').textContent = 'Why KERNL Pro';
   } else {
     trialLine.textContent = 'Subscribe for ' + (displayPrice || '£19.99') + ' a year, billed by Apple. Cancel anytime in Settings.';
     buy.textContent = 'Subscribe — ' + (displayPrice || '£19.99') + ' a year';

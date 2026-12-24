@@ -67,6 +67,9 @@ details.fold>.inner{margin-top:14px}
 .delete-fold>.inner{margin-top:12px;max-width:36rem}
 .delete-fold .muted{font-size:.86rem;line-height:1.55}
 .delete-fold .delete-act{margin-top:14px}
+.pro-link-row{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none!important;color:inherit}
+.pro-link-row .pro-link-k{font-weight:800;color:var(--accent)}
+.pro-link-row .pro-link-status{font-size:.88rem;font-weight:600;color:var(--text-2);text-align:right}
 @media(min-width:620px){.delete-fold{margin-top:32px;padding-top:22px}}
 </style>
 </head>
@@ -86,6 +89,7 @@ details.fold>.inner{margin-top:14px}
   <h1 id="who">My library</h1>
   <p class="sub" id="who-sub"></p>
   <div class="stack">
+    <a class="card pad pro-link-row" id="pro-link-row" href="/upgrade.html" hidden><span class="pro-link-k">KERNL Pro</span><span class="pro-link-status" id="pro-link-status">Free</span></a>
     <div class="card pad" id="tier-card"><div class="loadingline"><div class="spinner"></div>Loading&hellip;</div></div>
     <details class="card pad fold" id="portrait-card" hidden>
       <summary><span class="grow">Your reading portrait</span><span data-icon="chevron"></span></summary>
@@ -231,6 +235,7 @@ async function init() {
   if (quota && quota.library && profile && quota.library.used != null) profile.downloads_used = quota.library.used;
   if (quota && quota.tier && profile) profile.tier = quota.tier;
   $('delete-card').hidden = _guest;
+  renderProLink(profile);
   renderTierCard(profile, quota);
   renderLibrary(false);
   if (_guest) { $('portrait-card').hidden = true; $('recs-card').hidden = true; }
@@ -250,6 +255,26 @@ function onLibraryShow(e) {
   refreshLibraryRows(true);
 }
 window.addEventListener('pageshow', onLibraryShow);
+
+function trialDaysLeft(profile) {
+  const exp = profile && profile.apple_expires_at;
+  if (!exp) return null;
+  return Math.max(0, Math.ceil((new Date(exp).getTime() - Date.now()) / 86400000));
+}
+function renderProLink(profile) {
+  const tier = profile ? profile.tier : 'free';
+  const row = $('pro-link-row');
+  const stat = $('pro-link-status');
+  if (!row || !stat) return;
+  row.hidden = false;
+  let label = 'Free';
+  if (tier === 'pro') label = 'Pro';
+  else if (tier === 'trial') {
+    const d = trialDaysLeft(profile);
+    label = d == null ? 'Trial' : ('Trial \u00B7 ' + d + ' day' + (d === 1 ? '' : 's') + ' left');
+  } else if (tier === 'guest') label = 'Guest';
+  stat.textContent = label;
+}
 
 function renderTierCard(profile, quota) {
   const tier = profile ? profile.tier : 'free';

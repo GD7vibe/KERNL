@@ -493,6 +493,8 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     assert.ok(up.includes('com.kernl.pro.annual'));
     assert.ok(up.includes('App Store'));
     assert.ok(up.includes('free trial'));
+    assert.ok(up.includes('Why KERNL Pro') || up.includes('Why KERNL'));
+    assert.ok(up.includes('pro-promo.mp4'));
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kernl-apple-'));
     const run = args => execFileSync('openssl', args, { cwd: dir, stdio: 'pipe' });
@@ -739,8 +741,9 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     const end = appjs.indexOf('async function handleSignOut', start);
     assert.ok(start >= 0 && end > start, 'renderUser source');
     const ru = appjs.slice(start, end);
-    assert.ok(ru.includes("meter.classList.toggle('is-cta', noLib)"), 'meter trial CTA mode');
-    assert.ok(ru.includes('meter.href = guest ? \'/login.html#signup\' : \'/upgrade.html\''), 'no-access meter links to upgrade');
+    assert.ok(ru.includes('7 days free of KERNL Pro'), 'compact hero trial pitch');
+    assert.ok(ru.includes('meter-cta'), 'compact hero pill CTA');
+    assert.ok(ru.includes("cta.href = guest ? '/login.html#signup' : '/upgrade.html'"), 'no-access CTA links to signup or Why Pro');
     assert.ok(!/!hasLibraryAccess\(\)[\s\S]{0,600}limit-note[\s\S]{0,120}hidden = false/.test(ru), 'limit-note not shown for no library access');
     assert.ok(!ru.includes('Pro trial: up to'), 'no long trial blurb on home');
     console.log('ok home keeps genre grid height: meter CTA, short limit-note only');
@@ -750,6 +753,7 @@ const call = async (h, { method = 'POST', body, query, token } = {}) => { const 
     const fs = require('fs');
     const home = fs.readFileSync(require('path').join(__dirname, '../public/app.html'), 'utf8');
     const appjs = fs.readFileSync(require('path').join(__dirname, '../public/app.js'), 'utf8');
+    assert.ok(!home.includes('Pick a Genre'), 'genre heading removed for taller grid');
     assert.ok(!home.includes('container-type:size'), 'genre tiles avoid container queries for WKWebView');
     assert.ok(home.includes('flex-direction:column') && /\.gcard \.art\{[^}]*16vw/.test(home), 'genre tiles use flex + vw/dvh');
     assert.ok(appjs.includes("'<span class=\"meta\"><span class=\"nm\">'"), 'genre title before count in tile');

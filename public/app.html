@@ -41,38 +41,39 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;
 .home{flex:1;min-height:0;width:100%;max-width:760px;margin:0 auto;padding:6px 14px 8px;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
 .big{flex:none;font-size:clamp(1.35rem,5.4vw,1.85rem);line-height:1.02;white-space:nowrap;letter-spacing:-.025em;font-weight:300;margin:0 0 8px}
 .big b{font-weight:800}
-.hero-card{position:relative;display:block;flex:none;min-height:0;padding:12px 14px;border-radius:var(--r-lg);background:var(--accent);color:var(--accent-ink);overflow:hidden;border:2px solid rgba(8,40,38,.55);box-shadow:0 4px 0 rgba(8,40,38,.35);text-decoration:none!important;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
-.hero-card:hover{transform:translateY(-4px);box-shadow:0 10px 0 rgba(8,40,38,.35),0 28px 36px -10px rgba(8,60,56,.55)}
-.hero-card:active{transform:translateY(2px);box-shadow:0 3px 0 rgba(8,40,38,.35),0 10px 20px -8px rgba(8,60,56,.5)}
-.hc-go{position:static;z-index:2;margin-top:4px;font-size:.74rem;font-weight:700;opacity:.85;letter-spacing:.02em}
-.hc-text{position:relative;z-index:2;max-width:68%}
-.hc-label{font-size:.76rem;font-weight:500;opacity:.9}
-.hc-num{font-size:1.55rem;line-height:1;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
-.hc-num small{font-size:1rem;font-weight:500;opacity:.8;letter-spacing:0}
-.hc-bar{margin-bottom:0;height:5px;width:110px;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
+.hero-card{position:relative;display:flex;flex-direction:column;gap:8px;flex:none;min-height:0;padding:10px 12px;border-radius:var(--r-lg);background:var(--accent);color:var(--accent-ink);overflow:hidden;border:2px solid rgba(8,40,38,.55);box-shadow:0 4px 0 rgba(8,40,38,.35);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.hero-card.is-linked{cursor:pointer}
+.hero-card.is-linked:hover{transform:translateY(-4px);box-shadow:0 10px 0 rgba(8,40,38,.35),0 28px 36px -10px rgba(8,60,56,.55)}
+.hero-card.is-linked:active{transform:translateY(2px);box-shadow:0 3px 0 rgba(8,40,38,.35),0 10px 20px -8px rgba(8,60,56,.5)}
+.hc-head{display:flex;align-items:center;gap:8px}
+.hc-kbadge{flex:none;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;letter-spacing:-.04em;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.35)}
+.hc-shelf{font-size:.92rem;font-weight:500;line-height:1.1;letter-spacing:-.01em}
+.hc-shelf b{font-weight:800}
+.hc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.hc-pitch{margin:0;font-size:clamp(.82rem,3.6vw,.98rem);font-weight:600;line-height:1.2;letter-spacing:-.01em;flex:1;min-width:0}
+.hc-pill{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:99px;background:#fff;color:var(--accent);font-size:.78rem;font-weight:800;line-height:1;text-decoration:none!important;white-space:nowrap;box-shadow:0 2px 0 rgba(8,40,38,.2)}
+.hc-pill:hover{filter:brightness(.98)}
+.hc-subline{display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;font-size:clamp(.82rem,3.5vw,.96rem);font-weight:700;line-height:1.2}
+.hc-subline .hc-mini{font-size:.74rem;font-weight:600;opacity:.85;white-space:nowrap}
+.hc-bar{margin:0;height:4px;width:100%;max-width:100%;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}
 html.dark .hc-bar{background:rgba(0,0,0,.2)}
 .hc-bar i{display:block;height:100%;width:0;border-radius:9px;background:currentColor;transition:width .5s}
-.hc-note{position:relative;z-index:2;margin-top:12px;font-size:.88rem;line-height:1.45;max-width:30rem}
+.hc-note{position:relative;z-index:2;margin-top:8px;font-size:.82rem;line-height:1.4;max-width:30rem}
 .hc-note a{color:inherit;font-weight:700;text-decoration:underline}
-/* KERNL K: a quiet embossed tint of the card colour (light and dark), not a coloured tile */
-.hc-art{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:64px;aspect-ratio:1;pointer-events:none;color:inherit}
-.hc-art svg{width:100%;height:100%;display:block;overflow:visible;fill:color-mix(in srgb,currentColor 20%,transparent);filter:drop-shadow(-1.5px -1.5px 0 color-mix(in srgb,#fff 30%,transparent)) drop-shadow(2px 3px 1.5px rgba(0,0,0,.20))}
 .hc-add{position:relative;z-index:2;margin-top:14px}
 .btn.onacc{background:rgba(255,255,255,.2);border-color:transparent;color:inherit}
 .btn.onacc:hover:not(:disabled){background:rgba(255,255,255,.32);color:inherit;border-color:transparent}
-.pro-wrap{margin-top:8px;flex:none}
-.pro-wrap:not([hidden])+.sec-title{margin-top:8px}
+.pro-wrap{margin-top:6px;flex:none}
 .hc-note{flex:none}
-.sec-title{flex:none;font-size:.98rem;font-weight:700;margin:8px 2px 6px;letter-spacing:-.01em}
-.genres{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:8px;padding:0;overflow:hidden}
+.genres{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:8px;padding:2px 0 0;overflow:hidden}
 .gcard{position:relative;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(3px,.9vw,8px);text-align:center;aspect-ratio:auto;height:auto;min-height:0;border-radius:16px;background:var(--g);overflow:hidden;color:var(--ink);padding:clamp(5px,1.4vw,10px) clamp(6px,2vw,12px);border:2px solid rgba(23,18,43,.6);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s;box-shadow:0 3px 0 rgba(23,18,43,.28)}
 .gcard:hover{transform:translateY(-4px);box-shadow:0 10px 0 rgba(23,18,43,.3),0 26px 32px -10px rgba(23,18,43,.4)}
 .gcard:active{transform:translateY(2px);box-shadow:0 3px 0 rgba(23,18,43,.3),0 8px 16px -8px rgba(23,18,43,.4)}
 .gcard .art{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:min(clamp(44px,16vw,84px),16vw,7.5dvh);height:min(clamp(44px,16vw,84px),16vw,7.5dvh);max-width:88%;transform:none}
 .gcard .art svg{width:100%;height:100%;display:block}
-.gcard .meta{flex:0 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(2px,.5vw,5px);width:100%;max-width:100%;min-width:0;min-height:0;padding:0 2px}
-.gcard .nm{font-weight:800;font-size:clamp(15px,4.8vw,22px);line-height:1.12;letter-spacing:-.02em;overflow-wrap:break-word;word-break:normal;-webkit-hyphens:auto;hyphens:auto;max-width:100%}
-.gcard .ct{font-size:clamp(13px,3.4vw,15px);font-weight:600;opacity:.72;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .meta{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:clamp(2px,.45vw,4px);width:100%;max-width:100%;min-width:0;min-height:0;padding:0 1px}
+.gcard .nm{font-weight:800;font-size:clamp(14px,4.4vw,20px);line-height:1.1;letter-spacing:-.02em;overflow-wrap:break-word;word-break:normal;-webkit-hyphens:auto;hyphens:auto;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.gcard .ct{flex:0 0 auto;font-size:clamp(11px,3vw,14px);font-weight:600;opacity:.78;line-height:1.15;max-width:100%;text-align:center}
 .skel-genres .skeleton{aspect-ratio:auto;min-height:0;height:auto;border-radius:16px}
 .empty{text-align:center;padding:36px 16px;color:var(--text-2)}
 .empty b{display:block;color:var(--text);font-size:1.05rem;margin-bottom:6px}
@@ -202,23 +203,17 @@ html.dark .mini{background-color:var(--bg);border:0;box-shadow:none}
 .suggest span{font-size:.8rem;color:var(--text-2)}
 /* Unfolded / wide: bookshelf beside the shelves, reader as a spread. Same DOM, so a fold keeps the book and the scroll. */
 @media (max-height:740px){
-  .big{font-size:1.28rem;margin-bottom:4px}
-  .hero-card{padding:8px 12px}
-  .hc-num{font-size:1.3rem;margin-bottom:4px}
-  .hc-art{width:48px}
-  .sec-title{margin:4px 2px}
+  .hero-card{padding:8px 10px;gap:6px}
   .home{padding-top:4px;padding-bottom:4px}
-  .gcard .art{width:min(clamp(40px,15vw,72px),15vw,6.8dvh);height:min(clamp(40px,15vw,72px),15vw,6.8dvh)}
-  .gcard .nm{font-size:clamp(14px,4.5vw,19px)}
-  .gcard .ct{font-size:clamp(12px,3.2vw,14px)}
+  .gcard .art{width:min(clamp(38px,14vw,68px),14vw,6.4dvh);height:min(clamp(38px,14vw,68px),14vw,6.4dvh)}
+  .gcard .nm{font-size:clamp(13px,4.1vw,17px)}
+  .gcard .ct{font-size:clamp(10px,2.8vw,12px)}
 }
 @media (min-width:620px){
-  .home{max-width:none;display:grid;grid-template-columns:minmax(240px,.9fr) minmax(280px,1.15fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:28px;row-gap:8px;padding:12px 22px 14px;align-items:stretch}
-  .big{grid-column:1;grid-row:1;margin:0}
-  .hero-card{grid-column:1;grid-row:2 / span 2;align-self:stretch}
+  .home{max-width:none;display:grid;grid-template-columns:minmax(220px,.85fr) minmax(280px,1.15fr);grid-template-rows:auto minmax(0,1fr);column-gap:28px;row-gap:10px;padding:12px 22px 14px;align-items:stretch}
+  .hero-card{grid-column:1;grid-row:1;align-self:start}
   .hc-note,.pro-wrap{grid-column:1}
-  .sec-title{grid-column:2;grid-row:1;margin:0;align-self:end}
-  .genres{grid-column:2;grid-row:2 / span 2;height:100%}
+  .genres{grid-column:2;grid-row:1;height:100%}
   .reader,.genre{display:grid;grid-template-columns:minmax(180px,.72fr) minmax(0,1.4fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:var(--bg)}
   .reader .l-art,.genre .l-art{height:auto;max-height:none;min-height:0;min-width:0;position:relative;align-self:stretch;flex-direction:column;align-items:center;justify-content:center;padding:24px 18px 16px;overflow:hidden}
   .genre .l-art svg{flex:0 1 auto;height:auto;width:auto;max-width:min(72%,200px);max-height:min(26vh,200px)}
@@ -259,21 +254,23 @@ html.dark .mini{background-color:var(--bg);border:0;box-shadow:none}
 </header>
 
 <main class="home" id="home">
-  <h1 class="big">Your <b>Bookshelf.</b></h1>
-
-  <a class="hero-card" id="meter" href="/account.html" hidden aria-label="Open my library">
-    <div class="hc-text">
-      <div class="hc-label" id="meter-label">Free books left</div>
-      <div class="hc-num"><span id="meter-num">&ndash;</span> <small id="meter-of"></small></div>
-      <div class="hc-bar" id="meter-bar"><i id="meter-fill"></i></div>
+  <div class="hero-card" id="meter" hidden role="region" aria-label="Your bookshelf">
+    <div class="hc-head">
+      <span class="hc-kbadge" aria-hidden="true">K</span>
+      <span class="hc-shelf">Your <b>Bookshelf</b></span>
     </div>
-    <div class="hc-go" id="meter-go">My library &rsaquo;</div>
-    <div class="hc-art" id="hero-art"><svg viewBox="150 202 626 626" aria-hidden="true" focusable="false"><path d="M587.1 796.1L585.9 796.7L568 803.8L549.7 809.9L531 814.7L512.1 818.4L493 820.9L473.7 822.1L454.5 822.2L435.2 821L416.1 818.7L403 816.2L403 658L463.2 576.6Z M587.1 796.1"/><path d="M673.6 292.3L679.5 297.8L692.7 311.8L705.1 326.6L716.4 342.1L726.8 358.4L736.2 375.3L744.4 392.7L751.6 410.6L757.6 428.9L762.4 447.6L766.1 466.5L768.6 485.6L769.9 504.8L769.9 524.1L768.8 543.4L766.4 562.5L762.9 581.4L758.1 600.1L752.2 618.5L745.2 636.4L737 653.9L727.8 670.8L717.5 687.1L706.2 702.8L694 717.7L687.7 724.4L543.1 468.6Z M673.6 292.3"/><path d="M403 214.7L414.2 212.5L433.3 210L452.6 208.7L471.8 208.7L491.1 209.8L510.2 212.2L529.2 215.7L547.9 220.5L566.2 226.4L568.9 227.4L403 451.6Z M403 214.7"/><path d="M259.5 285.9L274.3 273.5L280.2 269.2L280.2 761.7L275.8 758.5L260.9 746.2L246.8 733.1L233.6 719.1L221.3 704.3L209.9 688.7L199.5 672.5L190.2 655.6L181.9 638.2L174.7 620.3L168.7 602L163.9 583.3L160.2 564.4L157.7 545.2L156.5 526L156.4 506.7L157.6 487.5L159.9 468.4L163.5 449.4L168.2 430.7L174.1 412.4L181.1 394.4L189.3 377L198.5 360L208.8 343.7L220.1 328.1L232.3 313.2L245.5 299.1Z M259.5 285.9"/></svg></div>
-  </a>
-  <p class="hc-note" id="limit-note" hidden style="color:var(--text-2);margin-top:12px"></p>
+    <div class="hc-row" id="hc-row-cta">
+      <p class="hc-pitch" id="meter-pitch">7 days free of KERNL Pro</p>
+      <a class="hc-pill" id="meter-cta" href="/upgrade.html">Try Pro free &rsaquo;</a>
+    </div>
+    <div class="hc-subline" id="hc-row-sub" hidden>
+      <span id="meter-status">KERNL Pro</span>
+      <span class="hc-mini" id="meter-mini"></span>
+    </div>
+    <div class="hc-bar" id="meter-bar" hidden><i id="meter-fill"></i></div>
+  </div>
+  <p class="hc-note" id="limit-note" hidden style="color:var(--text-2)"></p>
   <div id="pro-add-wrap" class="pro-wrap" hidden><button class="btn sm" id="pro-add" type="button"><span data-icon="sparkle"></span>Summarise a new book</button><p class="hc-note" id="pro-add-left" hidden></p></div>
-
-  <h2 class="sec-title">Pick a Genre</h2>
   <div class="genres skel-genres" id="genres"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
 </main>
 
